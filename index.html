@@ -2,11 +2,15 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kZsmX5r7PVfJ7vzzboiRBAU7aE3jf8g80b1wqN3yOI8=' 'sha256-GjnHMmaY5uEDev1n2+xY2GPUryHEb2YM201B2Qk5GAU='; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' wss://relay.damus.io wss://relay.primal.net wss://nos.lol wss://offchain.pub wss://relay.nostr.net wss://relay.snort.social; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="versao" content="1797657488879">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#08111f">
 <meta name="robots" content="noindex">
 <title>Zap Invencível</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231b7fd9'/%3E%3Cpath d='M14 18h36a4 4 0 014 4v18a4 4 0 01-4 4H30l-10 8v-8h-6a4 4 0 01-4-4V22a4 4 0 014-4z' fill='%23ffd91a'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="icone-192.png">
 <style>
 :root {
   /* Cores do Invencível: azul e amarelo do uniforme */
@@ -137,6 +141,11 @@ button.prow:hover, label.prow:hover, .prow.on { background: var(--painel2); }
 }
 @media (prefers-reduced-motion: no-preference) { .toast { animation: sobe .18s ease-out; } @keyframes sobe { from { opacity: 0; transform: translate(-50%, 8px); } } }
 .row.me .quote { border-left-color: #0a1628; background: rgba(10, 22, 40, .12); }
+.st.lida { color: #0b67b8; font-weight: 700; opacity: 1; }
+.nova, .avisos { width: 100%; text-align: center; padding: 8px 10px; font-size: 13px; font-weight: 600; background: var(--acento); color: var(--acento-t); }
+.avisos { background: var(--painel2); color: var(--acento-txt); border-bottom: 1px solid var(--linha); }
+.emojis { display: flex; gap: 2px; padding: 2px; border-bottom: 1px solid var(--linha); margin-bottom: 4px; } .emojis button { font-size: 21px; width: 38px; height: 38px; text-align: center; border-radius: 50%; } .emojis button:hover { background: var(--painel2); }
+.comreac { margin-bottom: 14px; } .reacs { position: absolute; bottom: -15px; left: 8px; display: flex; gap: 3px; } .reacs button { font-size: 12.5px; line-height: 1; padding: 4px 7px; border-radius: 999px; background: var(--painel2); color: var(--texto); border: 1px solid var(--linha); white-space: nowrap; } .reacs button.on { border-color: var(--acento-txt); }
 
 </style>
 </head>
@@ -257,7 +266,7 @@ const S = {
   mode: null, room: '', scope: '', code: '', gm: null, me: null, card: null, selfP: null,
   profiles: new Map(), chats: new Map(), msgs: new Map(), status: new Map(), evMsg: new Map(), sent: new Set(),
   typing: new Map(), speak: new Map(), persona: null, open: null, reply: null, busca: '', ready: false, t0: Date.now(),
-  mv: new Map(), pv: 0, pendSelf: new Map(), more: new Set(),
+  mv: new Map(), pv: 0, pendSelf: new Map(), more: new Set(), reac: new Map(), lidas: new Map(), semPk: new Map(), rasc: new Map(),
 };
 const authors = new Map(), orphans = new Map(), raw = new Map(), ver = new Map(), lastCA = new Map(), seenIds = new Set();
 const perfil = (id) => S.profiles.get(id) || { id, name: 'Desconhecido', color: '#56616e' };
@@ -268,25 +277,73 @@ const chatsReais = () => chatsVivos().filter((c) => !c.implicit);
 const perfisVivos = () => [...S.profiles.values()].filter((p) => !p.deleted).sort((a, b) => (a.player ? 1 : 0) - (b.player ? 1 : 0) || a.name.localeCompare(b.name));
 const charKeys = (p) => keysFrom(`char|${S.room}|${p.id}|${p.secret}`);
 const chatKeys = (c) => keysFrom(`chat|${c.secret}`);
-const PISO = 1797656920186;
+const PISO = 1797657345652;
 const perfilKeys = (p) => (p.player && p.secret ? charKeys(p) : keysFrom(`npc|${S.room}|${S.gmSeg}|${p.id}`));
+// Cada mensagem leva a assinatura de quem mandou: quem está na conversa não consegue escrever nem apagar em nome de outro.
+async function pksDe(id) {
+  if (S.mode === 'gm') { const p = S.profiles.get(id); if (!p) return null; const l = [(await perfilKeys(p)).pub]; for (const x of p.antigas || []) l.push((await charKeys({ id, secret: x.secret })).pub); return l; }
+  if (id === S.me.id) return [S.me.keys.pub, ...((S.card && S.card.pka) || [])];
+  const p = S.profiles.get(id); return p && p.pk ? [p.pk, ...(p.pka || [])] : null;
+}
+async function resumo(chatId, d, h, bin) {
+  const campos = Object.entries(h).filter(([k]) => k !== 'sig' && k !== 'd').sort((a, b) => (a[0] < b[0] ? -1 : 1));
+  return hex(await sha(JSON.stringify(['zap2', chatId, d, campos, bin ? hex(await sha(bin)) : ''])));
+}
+let folego = 0;
+async function confere(a, d, h, bin) {
+  const from = String(h.from || '');
+  if (!h.sig || !(d === 'm:' + h.id || d === `r:${h.m}:${from}` || d === 'l:' + from)) return 'falso';
+  if (a.ate && d.startsWith('m:') && !h.del && !(+h.ts0 <= a.ate + 60000)) return 'falso';
+  const pks = await pksDe(from); if (!pks) return 'sem';
+  const r = await resumo(a.id, d, h, bin);
+  if (performance.now() - folego > 14) { await new Promise((ok) => setTimeout(ok, 0)); folego = performance.now(); }
+  for (const pk of pks) { try { if (schnorr.verify(h.sig, r, pk)) return 'ok'; } catch {} }
+  return 'falso';
+}
+function guardar(from, ev) { let l = S.semPk.get(from); if (!l) S.semPk.set(from, l = []); if (l.length < 500) l.push(ev); }
+function soltar(id) { const l = S.semPk.get(id); if (!l) return; S.semPk.delete(id); for (const ev of l) { seenIds.delete(ev.id); ingest(ev); } }
+async function putMsg(chatId, keys, d, head, bin, ts) {
+  const h = { ...head, ts: ts || Date.now() }, autor = S.mode === 'gm' ? await perfilKeys(perfil(h.from)) : S.me.keys;
+  h.sig = hex(schnorr.sign(await resumo(chatId, d, JSON.parse(JSON.stringify(h)), bin), autor.sk));
+  return put(keys, d, h, bin, h.ts);
+}
+// Se alguém sobrescrever uma mensagem com uma falsa, o mestre devolve a verdadeira
+const curas = new Map();
+async function devolver(a, d, key, ruim) {
+  const bom = raw.get(key); if (S.mode !== 'gm' || !bom || ruim.created_at < bom.created_at || (curas.get(key) || 0) >= 5) return;
+  curas.set(key, (curas.get(key) || 0) + 1);
+  const { head, bin } = await unseal(a.keys.aes, bom.content);
+  lastCA.set(key, Math.max(lastCA.get(key) || 0, ruim.created_at));
+  const ev = await makeEvent(a.keys, K, d, head, bin); seenIds.add(ev.id); raw.set(key, ev); cache.put(key, { ...ev, _v: 1 }); pool.publish(ev);
+}
+async function regAntigos(c, l) {
+  for (const x of l || []) { if (!x || !x.s) continue; const k = await keysFrom(`chat|${x.s}`), ja = authors.get(k.pub); if (ja) ja.ate = x.ate; else registrar(k.pub, { type: 'chat', id: c.id, keys: k, sub: 'msgs', ate: x.ate }); }
+}
+const pubsDe = (c) => [...authors].filter(([, a]) => a.type === 'chat' && a.id === c.id).map(([p]) => p);
+// Segredos antigos das conversas privadas (existem quando o link de um jogador foi trocado)
+function dmAntigos(id) {
+  if (S.mode !== 'gm') return ((S.card && S.card.dmAnt) || {})[id] || [];
+  return [...S.profiles.values()].flatMap((p) => (p.dmAnt && p.dmAnt[id]) || []);
+}
 const dmId = (a, b) => 'dm.' + [a, b].sort().join('.');
 async function dmChat(minhas, eu, outro) {
   const x = secp256k1.getSharedSecret(minhas.sk, '02' + outro.pk).slice(1, 33);
-  return { id: dmId(eu, outro.id), secret: hex(await sha('dm|' + hex(x))), group: false, members: [eu, outro.id], implicit: true, ts: 0 };
+  return { id: dmId(eu, outro.id), secret: hex(await sha('dm|' + hex(x))), group: false, members: [eu, outro.id], implicit: true, par: minhas.pub + outro.pk, ts: 0 };
 }
 let dmT = 0;
 function refazerDMs() { clearTimeout(dmT); dmT = setTimeout(async () => {
   try {
     const novos = [];
+    const falta = (id, par) => { const c = S.chats.get(id); return !c || c.par !== par; };
     if (S.mode === 'gm') {
       const todos = [...S.profiles.values()].filter((p) => !p.deleted);
       for (const p of todos) { if (!p.player || !p.secret) continue; const k = await charKeys(p);
-        for (const q of todos) { if (q.id === p.id || S.chats.has(dmId(p.id, q.id))) continue; novos.push(await dmChat(k, p.id, { id: q.id, pk: (await perfilKeys(q)).pub })); } }
+        for (const q of todos) { if (q.id === p.id || (q.player && q.secret && q.id < p.id)) continue; const pk = (await perfilKeys(q)).pub; if (falta(dmId(p.id, q.id), k.pub + pk)) novos.push(await dmChat(k, p.id, { id: q.id, pk })); } }
     } else if (S.me) {
-      for (const q of S.profiles.values()) { if (q.id === S.me.id || !/^[0-9a-f]{64}$/.test(q.pk || '') || S.chats.has(dmId(S.me.id, q.id))) continue; novos.push(await dmChat(S.me.keys, S.me.id, q)); }
+      for (const q of S.profiles.values()) { if (q.id === S.me.id || !/^[0-9a-f]{64}$/.test(q.pk || '') || !falta(dmId(S.me.id, q.id), S.me.keys.pub + q.pk)) continue; novos.push(await dmChat(S.me.keys, S.me.id, q)); }
     }
-    for (const c of novos) { if (S.chats.has(c.id)) continue; S.chats.set(c.id, c); const k = await chatKeys(c); registrar(k.pub, { type: 'chat', id: c.id, keys: k, sub: 'msgs' }); }
+    for (const c of novos) { S.chats.set(c.id, c); const k = await chatKeys(c); registrar(k.pub, { type: 'chat', id: c.id, keys: k, sub: 'msgs' }); }
+    for (const c of S.chats.values()) if (c.implicit) await regAntigos(c, dmAntigos(c.id));
     if (novos.length) dirty();
   } catch (e) { console.error(e); }
 }, 150); }
@@ -315,7 +372,7 @@ const pool = {
     ws.onopen = () => { if (r.ws !== ws) { try { ws.close(); } catch {} return; } r.ok = true; r.wait = 1000; r.eose.clear(); for (const [id, s] of this.subs) tx(r, JSON.stringify(['REQ', id, ...s.f])); for (const m of r.q.splice(0)) tx(r, m); onNet(); };
     ws.onmessage = (m) => {
       let d; try { d = JSON.parse(m.data); } catch { return; }
-      if (d[0] === 'EVENT' && d[2] && d[2].id) { this.mark(d[2].id, r.i); ingest(d[2]); }
+      if (d[0] === 'EVENT' && d[2] && d[2].id) { delete d[2]._v; this.mark(d[2].id, r.i); ingest(d[2]); }
       else if (d[0] === 'EOSE') { r.eose.add(d[1]); onEose(r, d[1]); }
       else if (d[0] === 'OK' && d[2]) { this.mark(d[1], r.i); const a = this.acks.get(d[1]); if (a) { clearTimeout(a.t); this.acks.delete(d[1]); a.res(true); } onAck(d[1]); }
     };
@@ -378,15 +435,16 @@ async function makeEvent(keys, kind, d, head, bin) {
 }
 async function put(keys, d, head, bin, ts) {
   const ev = await makeEvent(keys, K, d, { ...head, ts: ts || Date.now() }, bin);
-  await ingest(ev);
+  await ingest({ ...ev, _v: 1 });
   return { ev, ack: pool.publish(ev) };
 }
 
-async function ingest(ev) {
-  if (!ev || typeof ev.content !== 'string' || !Array.isArray(ev.tags) || (ev.kind !== K && ev.kind !== KE)) return;
+async function ingest(evx) {
+  if (!evx) return; const { _v: visto, ...ev } = evx;
+  if (typeof ev.content !== 'string' || !Array.isArray(ev.tags) || (ev.kind !== K && ev.kind !== KE)) return;
   if (seenIds.has(ev.id)) return;
   const a = authors.get(ev.pubkey);
-  if (!a) { let o = orphans.get(ev.pubkey); if (!o) orphans.set(ev.pubkey, o = new Map()); if (o.size < 5000) o.set(ev.id, ev); return; }
+  if (!a) { let o = orphans.get(ev.pubkey); if (!o) orphans.set(ev.pubkey, o = new Map()); if (o.size < 5000) o.set(ev.id, evx); return; }
   seenIds.add(ev.id);
   let r; try { r = await unseal(a.keys.aes, ev.content); } catch { return; }
   const h = r.head; if (!h || typeof h !== 'object') return;
@@ -394,9 +452,16 @@ async function ingest(ev) {
   const d = (ev.tags.find((t) => t[0] === 'd') || [])[1] || '';
   if (h.d !== d) return;
   const key = ev.pubkey + ':' + d, ts = +h.ts || ev.created_at * 1000;
+  if (ts > Date.now() + 600000) return;
+  const chat = a.type === 'chat';
+  if (chat && !visto) {
+    const r2 = await confere(a, d, h, r.bin);
+    if (r2 !== 'ok') { if (h.sig) guardar(String(h.from), ev); if (r2 === 'falso') devolver(a, d, key, ev).catch(() => {}); return; }
+    if ((ver.get(key) || 0) > ts) return devolver(a, d, key, ev).catch(() => {});
+  }
   lastCA.set(key, Math.max(lastCA.get(key) || 0, ev.created_at));
   if ((ver.get(key) || 0) >= ts) return;
-  ver.set(key, ts); raw.set(key, ev); cache.put(key, ev);
+  ver.set(key, ts); raw.set(key, ev); cache.put(key, chat ? { ...ev, _v: 1 } : ev);
   aplicar(a, d, h, r.bin, ev);
 }
 
@@ -406,22 +471,26 @@ function aplicar(a, d, h, bin, ev) {
     if (d.startsWith('prof:') && h.id) setProfile(h); else if (d.startsWith('chat:') && h.id) setChat(h);
   } else if (a.type === 'char') {
     if (S.mode === 'gm') { if (d === 'self') mergeSelf(a.id, h); }
-    else if (d === 'card') { S.card = h; refreshMe(); }
+    else if (d === 'card') { if (h.revogado) return linkTrocado(); S.card = h; refreshMe(); refazerDMs(); soltar(S.me.id); }
     else if (d === 'self') { S.selfP = h; refreshMe(); }
-    else if (d.startsWith('p:') && h.id && h.id !== S.me.id) { S.profiles.set(h.id, h); S.pv++; refazerDMs(); }
+    else if (d.startsWith('p:') && h.id && h.id !== S.me.id) { S.profiles.set(h.id, h); S.pv++; refazerDMs(); soltar(h.id); }
     else if (d.startsWith('in:') && h.id) setChat(h);
-  } else if (a.type === 'chat' && d.startsWith('m:') && h.id) setMsg(a.id, h, bin, ev);
+  } else if (a.type === 'chat') {
+    if (d.startsWith('m:')) setMsg(a.id, h, bin, ev, a);
+    else if (d.startsWith('r:')) { let m = S.reac.get(a.id); if (!m) S.reac.set(a.id, m = new Map()); let x = m.get(h.m); if (!x) m.set(h.m, x = new Map()); if (EMOJIS.includes(h.e)) x.set(h.from, h.e); else x.delete(h.from); bump(a.id); }
+    else if (d.startsWith('l:')) { let m = S.lidas.get(a.id); if (!m) S.lidas.set(a.id, m = new Map()); m.set(h.from, Math.max(m.get(h.from) || 0, +h.ate || 0)); bump(a.id); }
+  }
   dirty();
 }
 function setProfile(h) {
   S.profiles.set(h.id, h); S.pv++;
   if (h.player && h.secret && !h.deleted) charKeys(h).then((k) => registrar(k.pub, { type: 'char', id: h.id, keys: k, sub: 'meta' }));
-  refazerDMs();
+  refazerDMs(); soltar(h.id);
   const ps = S.pendSelf.get(h.id); if (ps) { S.pendSelf.delete(h.id); mergeSelf(h.id, ps); }
 }
 function setChat(h) {
   S.chats.set(h.id, h); S.pv++;
-  if (!h.deleted && !h.removed && h.secret) chatKeys(h).then((k) => registrar(k.pub, { type: 'chat', id: h.id, keys: k, sub: 'msgs' }));
+  if (!h.deleted && !h.removed && h.secret) chatKeys(h).then((k) => registrar(k.pub, { type: 'chat', id: h.id, keys: k, sub: 'msgs' })).then(() => regAntigos(h, h.antigos));
   else if (S.open === h.id) fecharChat();
 }
 function refreshMe() {
@@ -432,23 +501,23 @@ function refreshMe() {
 }
 function mergeSelf(id, h) {
   const p = S.profiles.get(id); if (!p) { S.pendSelf.set(id, h); return; }
-  if (!(h.ts > p.ts)) return;
+  if (!(h.ts > p.ts) || h.ts > Date.now() + 120000) return;
   const n = { ...p, about: String(h.about || '').slice(0, 140), avatar: imgOk(h.avatar) ? h.avatar : '', ts: h.ts };
   delete n.d;
   put(S.gm.keys, 'prof:' + id, n, null, h.ts).then(syncOut);
 }
-function setMsg(chatId, h, bin, ev) {
+function setMsg(chatId, h, bin, ev, a) {
   let m = S.msgs.get(chatId); if (!m) S.msgs.set(chatId, m = new Map());
   const old = m.get(h.id); if (old && old.url) URL.revokeObjectURL(old.url);
-  const msg = { id: h.id, from: h.from, text: h.del ? '' : String(h.text || ''), ts: +h.ts0 || +h.ts, del: !!h.del, reply: h.del ? null : h.reply || null, url: null, ca: ev.created_at };
+  const msg = { id: h.id, from: h.from, text: h.del ? '' : String(h.text || '').slice(0, 4000), k: a.keys, ts: Math.min(+h.ts0 || +h.ts, Date.now() + 60000), del: !!h.del, reply: h.del ? null : h.reply || null, url: null, ca: ev.created_at };
   if (bin && !h.del) msg.url = URL.createObjectURL(new Blob([bin], { type: 'image/jpeg' }));
   m.set(h.id, msg); bump(chatId);
   const t = S.typing.get(chatId); if (t && t.from === h.from) S.typing.delete(chatId);
-  if (!old && !h.del && !meuEnvio(msg) && msg.ts > Date.now() - 20000 && Date.now() - S.t0 > 3000 && (S.open !== chatId || document.hidden)) bip();
+  if (!old && !h.del && !meuEnvio(msg) && msg.ts > Date.now() - 20000 && Date.now() - S.t0 > 3000 && (S.open !== chatId || document.hidden)) { bip(); notificar(chatId, msg); }
 }
 const meuEnvio = (m) => S.sent.has(m.id) || (S.mode === 'gm' ? !perfil(m.from).player : m.from === S.me.id);
 function onTyping(chatId, h) {
-  if (!h.from || (S.mode === 'gm' ? !perfil(h.from).player : h.from === S.me.id)) return;
+  const ch = S.chats.get(chatId); if (!h.from || !ch || !ch.members || !ch.members.includes(h.from) || (S.mode === 'gm' ? !perfil(h.from).player : h.from === S.me.id)) return;
   S.typing.set(chatId, { from: h.from, until: Date.now() + 5000 }); dirty(); setTimeout(dirty, 5200);
 }
 let actx = null;
@@ -463,7 +532,7 @@ function bip() {
 
 // ---------- mestre: distribuir conversas e perfis aos jogadores ----------
 const pubP = (p) => ({ id: p.id, name: p.name, about: p.about || '', color: p.color, avatar: p.avatar || '' });
-const pubK = async (p) => ({ ...pubP(p), pk: (await perfilKeys(p)).pub });
+const pubK = async (p) => { const [pk, ...pka] = await pksDe(p.id); return { ...pubP(p), pk, pka }; };
 let syncT = 0, syncRun = Promise.resolve();
 function syncOut() { clearTimeout(syncT); syncT = setTimeout(() => { syncRun = syncRun.then(syncAgora).catch(() => {}); }, 300); }
 async function syncAgora() {
@@ -472,10 +541,13 @@ async function syncAgora() {
   for (const p of [...S.profiles.values()]) {
     if (!p.player || !p.secret || p.deleted) continue;
     const k = await charKeys(p), quer = new Map(), vistos = new Set();
-    quer.set('card', { h: await pubK(p), ts: Math.max(p.ts, PISO) });
+    const dmAnt = {}; let dmTs = 0;
+    for (const q of S.profiles.values()) for (const [id, l] of Object.entries(q.dmAnt || {})) if (id.split('.').includes(p.id)) { dmAnt[id] = [...(dmAnt[id] || []), ...l]; dmTs = Math.max(dmTs, q.ts); }
+    quer.set('card', { h: { ...await pubK(p), dmAnt }, ts: Math.max(p.ts, dmTs, PISO) });
     for (const c of vivos) {
       if (!c.members.includes(p.id)) continue;
-      quer.set('in:' + c.id, { h: { id: c.id, secret: c.secret, group: !!c.group, title: c.title || '', photo: c.photo || '', desc: c.desc || '', members: c.members }, ts: c.ts });
+      quer.set('in:' + c.id, { h: { id: c.id, secret: c.secret, group: !!c.group, title: c.title || '', photo: c.photo || '', desc: c.desc || '', members: c.members, antigos: (c.antigos || []).filter((x) => x.para.includes(p.id)).map(({ s, ate }) => ({ s, ate })) }, ts: c.ts });
+      for (const x of c.antigos || []) if (x.para.includes(p.id)) for (const m of x.para) if (m !== p.id) vistos.add(m);
       for (const m of c.members) if (m !== p.id) vistos.add(m);
     }
     for (const m of vistos) { const q = S.profiles.get(m); if (q) quer.set('p:' + m, { h: await pubK(q), ts: Math.max(q.ts, PISO) }); }
@@ -484,7 +556,13 @@ async function syncAgora() {
 }
 async function avisarRemovido(pid, c) { const p = S.profiles.get(pid); if (!p || !p.player || !p.secret) return; await put(await charKeys(p), 'in:' + c.id, { id: c.id, removed: true }, null, c.ts); }
 async function salvarPerfil(p) { p.ts = Date.now(); await put(S.gm.keys, 'prof:' + p.id, p, null, p.ts); syncOut(); }
-async function salvarChat(c, antes) {
+async function salvarChat(c, antes, verAntigas) {
+  // Entrou ou saiu jogador: a conversa troca de segredo. Quem saiu não lê o que vem depois; quem entrou não lê o que veio antes.
+  if (antes && !c.deleted) {
+    const jog = (id) => perfil(id).player, saiu = antes.some((x) => jog(x) && !c.members.includes(x)), novos = c.members.filter((x) => jog(x) && !antes.includes(x));
+    if (verAntigas) c.antigos = (c.antigos || []).map((x) => ({ ...x, para: [...new Set([...x.para, ...novos])] }));
+    if (saiu || (novos.length && !verAntigas)) { c.antigos = [...(c.antigos || []), { s: c.secret, ate: Date.now(), para: verAntigas ? [...new Set([...antes, ...novos])] : antes.slice() }]; c.secret = rid(24); }
+  }
   c.ts = Date.now(); await put(S.gm.keys, 'chat:' + c.id, c, null, c.ts);
   for (const pid of antes || []) if (c.deleted || !c.members.includes(pid)) await avisarRemovido(pid, c);
   syncOut();
@@ -497,6 +575,46 @@ async function apagarPerfil(p) {
   }
   if (S.persona === p.id) S.persona = null;
   const n = { ...p, deleted: true }; delete n.d; await salvarPerfil(n);
+}
+
+// Link novo para o jogador: o antigo para de funcionar e as conversas continuam
+async function trocarLink(id) {
+  await syncRun; const p = { ...S.profiles.get(id) }; delete p.d;
+  const velhas = await charKeys(p), agora = Date.now(), meus = chatsReais().filter((c) => c.members.includes(id));
+  const dmAnt = { ...(p.dmAnt || {}) };
+  for (const c of S.chats.values()) if (c.implicit && c.members.includes(id) && (S.msgs.get(c.id) || new Map()).size) dmAnt[c.id] = [...(dmAnt[c.id] || []), { s: c.secret, ate: agora }];
+  p.antigas = [...(p.antigas || []), { secret: p.secret, ate: agora }]; p.dmAnt = dmAnt; p.secret = rid(16);
+  await salvarPerfil(p);
+  for (const c of meus) { const n = { ...c }; delete n.d; n.antigos = [...(n.antigos || []), { s: n.secret, ate: agora, para: n.members.slice() }]; n.secret = rid(24); await salvarChat(n); await put(velhas, 'in:' + c.id, { id: c.id, removed: true }); }
+  await put(velhas, 'card', { id, revogado: true });
+  return p;
+}
+function linkTrocado() { try { localStorage.removeItem('pombo.acesso'); sessionStorage.removeItem('pombo.acesso'); } catch {} history.replaceState(null, '', location.pathname); telaInicial('Este link foi trocado. Peça o novo ao mestre.'); }
+
+// ---------- reações, lidas e avisos ----------
+const EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
+async function reagir(c, m, e) {
+  const from = falante(c), atual = ((S.reac.get(c.id) || new Map()).get(m.id) || new Map()).get(from);
+  await putMsg(c.id, m.k, `r:${m.id}:${from}`, { m: m.id, from, e: atual === e ? '' : e });
+}
+let lidoT = 0;
+function avisarLido(c, t) {
+  const q = falante(c); if (!t || (S.mode === 'gm' && perfil(q).player) || ((S.lidas.get(c.id) || new Map()).get(q) || 0) >= t) return;
+  clearTimeout(lidoT); lidoT = setTimeout(async () => { if (((S.lidas.get(c.id) || new Map()).get(q) || 0) < t) await putMsg(c.id, await chatKeys(S.chats.get(c.id) || c), 'l:' + q, { from: q, ate: t }); }, 900);
+}
+function quemLeu(c, m) { const l = S.lidas.get(c.id) || new Map(); return c.members.filter((x) => x !== m.from && (l.get(x) || 0) >= m.ts); }
+function notificar(chatId, m) {
+  if (!document.hidden || !('Notification' in window) || Notification.permission !== 'granted') return;
+  const c = S.chats.get(chatId); if (!c) return;
+  const tit = c.group ? `${nome(m.from)} em ${c.title}` : nome(m.from), op = { body: m.url ? '📷 Foto' : m.text.slice(0, 120), tag: chatId };
+  const simples = () => { try { const n = new Notification(tit, op); n.onclick = () => { focus(); abrirChat(chatId); n.close(); }; } catch {} };
+  if (navigator.serviceWorker) navigator.serviceWorker.getRegistration().then((r) => (r ? r.showNotification(tit, op) : simples())).catch(simples); else simples();
+}
+async function ligarAvisos() { const r = await Notification.requestPermission(); toast(r === 'granted' ? 'Avisos ligados' : 'Avisos bloqueados no navegador'); dirty(); }
+// Avisa quando o site foi atualizado
+async function verVersao() {
+  if (location.protocol === 'file:') return;
+  try { const t = await (await fetch(location.pathname, { cache: 'no-store' })).text(), n = (/name="versao" content="([^"]+)"/.exec(t) || [])[1], eu = $('meta[name=versao]').content; if (n && n !== eu) { const b = $('.nova'); if (b) b.hidden = false; } } catch {}
 }
 
 // ---------- conversa ----------
@@ -514,7 +632,7 @@ function visao(c) {
 }
 const lista = (c) => [...(S.msgs.get(c.id) || new Map()).values()].sort((a, b) => a.ts - b.ts);
 function naoLidas(c) { const lido = (S.lidos || {})[c.id] || 0; let n = 0; for (const m of (S.msgs.get(c.id) || new Map()).values()) if (!m.del && m.ts > lido && !meuEnvio(m)) n++; return n; }
-function marcarLido(c) { const l = lista(c); const t = l.length ? l[l.length - 1].ts : 0; if (((S.lidos || {})[c.id] || 0) < t) { S.lidos = { ...(S.lidos || {}), [c.id]: t }; ls('lidos', S.lidos); } }
+function marcarLido(c) { const l = lista(c); const t = l.length ? l[l.length - 1].ts : 0; if (((S.lidos || {})[c.id] || 0) < t) { S.lidos = { ...(S.lidos || {}), [c.id]: t }; ls('lidos', S.lidos); } avisarLido(c, t); }
 
 async function mandar(texto, imgBytes) {
   const c = S.chats.get(S.open); if (!c) return;
@@ -522,14 +640,13 @@ async function mandar(texto, imgBytes) {
   const head = { id, from: falante(c), text: texto.slice(0, 4000), ts0: agora };
   if (S.reply) { const r = S.reply; head.reply = { id: r.id, from: r.from, text: r.text.slice(0, 140), img: !!r.url }; S.reply = null; }
   S.sent.add(id); S.status.set(id, 'p');
-  const { ev, ack } = await put(keys, 'm:' + id, head, imgBytes || null, agora);
+  const { ev, ack } = await putMsg(c.id, keys, 'm:' + id, head, imgBytes || null, agora);
   S.evMsg.set(ev.id, { id, chat: c.id });
   fundo = true; dirty();
   ack.then((ok) => { if (ok) S.status.delete(id); else if (S.status.has(id)) S.status.set(id, 'f'); bump(c.id); dirty(); });
 }
 async function apagarMsg(c, m) {
-  const keys = await chatKeys(c);
-  await put(keys, 'm:' + m.id, { id: m.id, from: m.from, ts0: m.ts, del: true });
+  await putMsg(c.id, m.k, 'm:' + m.id, { id: m.id, from: m.from, ts0: m.ts, del: true });
 }
 function reenviar(c, m) { for (const [evId, x] of S.evMsg) if (x.id === m.id) { const ev = [...raw.values()].find((e) => e.id === evId); if (ev) { S.status.set(m.id, 'p'); bump(c.id); dirty(); pool.publish(ev).then((ok) => { if (ok) S.status.delete(m.id); else S.status.set(m.id, 'f'); bump(c.id); dirty(); }); } } }
 let ultDig = 0;
@@ -576,7 +693,7 @@ function modal(titulo, corpo, largo) {
 function menu(x, y, itens) {
   const fechar = () => { p.remove(); document.removeEventListener('pointerdown', fora, true); };
   const fora = (e) => { if (!p.contains(e.target)) fechar(); };
-  const p = el('div', { class: 'pop' }, itens.filter(Boolean).map(([t, fn, perigo]) => el('button', { class: 'pop-item' + (perigo ? ' perigo' : ''), text: t, onclick: () => { fechar(); fn(); } })));
+  const p = el('div', { class: 'pop' }, itens.filter(Boolean).map((it) => { if (it.nodeType) return it; const [t, fn, perigo] = it; return el('button', { class: 'pop-item' + (perigo ? ' perigo' : ''), text: t, onclick: () => { fechar(); fn(); } }); }));
   document.body.append(p);
   p.style.left = Math.max(8, Math.min(x, innerWidth - p.offsetWidth - 8)) + 'px'; p.style.top = Math.max(8, Math.min(y, innerHeight - p.offsetHeight - 8)) + 'px';
   setTimeout(() => document.addEventListener('pointerdown', fora, true), 0);
@@ -604,6 +721,7 @@ function editarPerfil(p) {
     foto.box, el('label', { class: 'field' }, 'Nome', nomeI), el('label', { class: 'field' }, 'Recado', rec), el('div', { class: 'field' }, 'Cor (quando não há foto)', cores),
     el('label', { class: 'check' }, jog, el('span', null, 'É personagem de um jogador', el('small', { text: 'Gera um acesso próprio para o jogador entrar como este personagem.' }))),
     !novo && d.player && d.secret ? el('button', { class: 'btn', onclick: () => copiarAcesso(codigoJogador(d)) }, ico('link'), linkDe('x') ? 'Copiar link de acesso' : 'Copiar código de acesso') : null,
+    p && p.player && p.secret ? el('button', { class: 'linkbtn', text: 'Trocar o link (o antigo para de funcionar)', onclick: (e) => confirmar(e.currentTarget, async () => { fechar(); toast('Trocando o link…'); const n = await trocarLink(p.id); copiarAcesso(codigoJogador(n)); }) }) : null,
     el('div', { class: 'acoes' },
       !novo ? el('button', { class: 'btn perigo', text: 'Apagar perfil', onclick: (e) => confirmar(e.currentTarget, async () => { fechar(); await apagarPerfil(p); }) }) : null,
       el('button', { class: 'btn primary', text: 'Salvar', onclick: async () => { d.name = d.name.trim(); if (!d.name) { nomeI.focus(); return; } if (d.player && !d.secret) d.secret = rid(16); fechar(); await salvarPerfil(d); } })),
@@ -669,10 +787,11 @@ function infoChat(c) {
   const m = escolherMembros(c.members);
   const tit = el('input', { type: 'text', maxLength: 50, value: d.title || '', oninput: () => { d.title = tit.value; } });
   const foto = campoFoto(d.photo, (x) => { d.photo = x; }, () => ({ name: d.title || 'Grupo', color: '#3d4b5c' }));
+  const va = el('input', { type: 'checkbox' });
   const fechar = modal(c.group ? 'Dados do grupo' : 'Conversa privada', [
-    c.group ? [foto.box, el('label', { class: 'field' }, 'Nome do grupo', tit), el('div', { class: 'field' }, 'Participantes', m.box)] : el('div', { class: 'plist' }, c.members.map((id) => el('button', { class: 'prow', onclick: () => verPerfil(perfil(id)) }, avatar(perfil(id), 44), el('span', { class: 'pinfo' }, el('b', { text: nome(id) }), el('small', { text: perfil(id).about || '' }))))),
+    c.group ? [foto.box, el('label', { class: 'field' }, 'Nome do grupo', tit), el('div', { class: 'field' }, 'Participantes', m.box), el('label', { class: 'check' }, va, el('span', null, 'Jogador que entrar agora vê as mensagens antigas'))] : el('div', { class: 'plist' }, c.members.map((id) => el('button', { class: 'prow', onclick: () => verPerfil(perfil(id)) }, avatar(perfil(id), 44), el('span', { class: 'pinfo' }, el('b', { text: nome(id) }), el('small', { text: perfil(id).about || '' }))))),
     el('div', { class: 'acoes' }, el('button', { class: 'btn perigo', text: 'Apagar conversa', onclick: (e) => confirmar(e.currentTarget, async () => { fechar(); d.deleted = true; await salvarChat(d, antes); }) }),
-      c.group ? el('button', { class: 'btn primary', text: 'Salvar', onclick: async () => { d.members = [...m.set]; d.title = (d.title || '').trim() || 'Grupo'; if (d.members.length < 2) return toast('Um grupo precisa de dois participantes'); fechar(); await salvarChat(d, antes); } }) : null)]);
+      c.group ? el('button', { class: 'btn primary', text: 'Salvar', onclick: async () => { d.members = [...m.set]; d.title = (d.title || '').trim() || 'Grupo'; if (d.members.length < 2) return toast('Um grupo precisa de dois participantes'); fechar(); await salvarChat(d, antes, va.checked); } }) : null)]);
 }
 function trocarPersona() {
   const fechar = modal('Entrar como', el('div', { class: 'plist' },
@@ -685,7 +804,7 @@ function telaLinks() {
     el('p', { class: 'dica', text: temSite ? 'Mande para cada jogador o link do personagem dele. Quem abre o link entra direto como aquele personagem.' : 'O site ainda não está na internet. Por enquanto, mande o arquivo Zap Invencível.html e o código de cada jogador.' }),
     el('div', { class: 'plist' }, jog.map((p) => el('div', { class: 'prow' }, avatar(p, 40), el('span', { class: 'pinfo' }, el('b', { text: p.name })), el('button', { class: 'btn', onclick: () => copiarAcesso(codigoJogador(p)) }, ico('link'), temSite ? 'Copiar link' : 'Copiar código')))),
     jog.length ? null : el('p', { class: 'dica', text: 'Nenhum perfil marcado como jogador ainda.' }),
-    el('div', { class: 'field chave' }, 'Chave do mestre (não mande para ninguém)', el('code', { text: S.code }), el('button', { class: 'btn', onclick: () => copiarAcesso(S.code) }, ico('link'), temSite ? 'Copiar meu link' : 'Copiar minha chave')),
+    el('div', { class: 'field chave' }, 'Chave do mestre (não mande para ninguém)', el('button', { class: 'btn', onclick: (e) => e.currentTarget.replaceWith(el('code', { text: S.code })) }, 'Mostrar chave'), el('button', { class: 'btn', onclick: () => copiarAcesso(S.code) }, ico('link'), temSite ? 'Copiar meu link' : 'Copiar minha chave')),
     el('div', { class: 'acoes' }, el('button', { class: 'btn', text: 'Baixar cópia de segurança', onclick: baixarCopia }), el('button', { class: 'btn', text: 'Restaurar cópia', onclick: restaurarCopia }), el('button', { class: 'btn', text: 'Sair deste aparelho', onclick: (e) => confirmar(e.currentTarget, sair) })),
   ]);
 }
@@ -694,10 +813,10 @@ function baixarCopia() {
   document.body.append(a); a.click(); a.remove();
 }
 function restaurarCopia() {
-  const inp = el('input', { type: 'file', accept: '.json,application/json', onchange: async () => { try { const l = JSON.parse(await inp.files[0].text()); for (const ev of l) await ingest(ev); setTimeout(() => pool.rs.forEach(curar), 3000); toast('Cópia restaurada'); } catch { toast('Arquivo inválido'); } } });
+  const inp = el('input', { type: 'file', accept: '.json,application/json', onchange: async () => { try { const l = JSON.parse(await inp.files[0].text()); for (const ev of l) { delete ev._v; await ingest(ev); } setTimeout(() => pool.rs.forEach(curar), 3000); toast('Cópia restaurada'); } catch { toast('Arquivo inválido'); } } });
   inp.click();
 }
-function sair() { try { localStorage.removeItem('pombo.acesso'); } catch {} history.replaceState(null, '', location.pathname); location.reload(); }
+function sair() { try { localStorage.removeItem('pombo.acesso'); sessionStorage.removeItem('pombo.acesso'); } catch {} history.replaceState(null, '', location.pathname); location.reload(); }
 
 function desenharLado() {
   const gm = S.mode === 'gm';
@@ -707,7 +826,7 @@ function desenharLado() {
   let cs = chatsVivos(); if (gm && S.persona) cs = cs.filter((c) => c.members.includes(S.persona));
   const q = S.busca.trim().toLowerCase();
   const linhas = cs.map((c) => { const l = lista(c); return { c, v: visao(c), ult: l[l.length - 1], n: naoLidas(c) }; })
-    .filter((x) => !q || x.v.title.toLowerCase().includes(q) || x.c.members.some((m) => nome(m).toLowerCase().includes(q)))
+    .filter((x) => !q || x.v.title.toLowerCase().includes(q) || x.c.members.some((m) => nome(m).toLowerCase().includes(q)) || lista(x.c).some((m) => m.text.toLowerCase().includes(q)))
     .sort((a, b) => ((b.ult ? b.ult.ts : b.c.ts) || 0) - ((a.ult ? a.ult.ts : a.c.ts) || 0));
   let total = 0;
   const box = $('.list');
@@ -739,7 +858,9 @@ function desenharChat() {
   if (sig === sigChat) return; sigChat = sig;
   const box = $('.msgs'), noFim = fundo || box.scrollHeight - box.scrollTop - box.clientHeight < 90; fundo = false;
   const l = lista(c), nos = []; let ultDia = '', ultDe = '';
-  if (l.length >= 300 && !S.more.has(c.id)) nos.push(el('button', { class: 'btn centro', text: 'Carregar mensagens anteriores', onclick: async () => { S.more.add(c.id); const k = await chatKeys(c); pool.sub('hist', [{ kinds: [K], authors: [k.pub], until: Math.min(...l.map((m) => m.ca)), limit: 500 }]); } }));
+  if (l.length >= 300 && !S.more.has(c.id)) nos.push(el('button', { class: 'btn centro', text: 'Carregar mensagens anteriores', onclick: async () => { S.more.add(c.id); pool.sub('hist', [{ kinds: [K], authors: pubsDe(c), until: Math.min(...l.map((m) => m.ca)), limit: 500 }]); } }));
+  const alvo = c.members.filter((x) => x !== eu && (S.mode !== 'gm' || perfil(x).player || !c.group)), leu = (m) => { const q = quemLeu(c, m); return c.group && S.mode === 'gm' ? alvo.length > 0 && alvo.every((x) => q.includes(x)) : q.length > 0; };
+  const reacs = S.reac.get(c.id) || new Map();
   for (const m of l) {
     const d = dia(m.ts); if (d !== ultDia) { nos.push(el('div', { class: 'day' }, el('span', { text: d }))); ultDia = d; ultDe = ''; }
     const meu = m.from === eu, p = perfil(m.from), st = S.status.get(m.id);
@@ -749,8 +870,10 @@ function desenharChat() {
     if (m.url) bub.append(el('img', { class: 'pic', src: m.url, alt: 'Foto', loading: 'lazy', onclick: () => verFoto(m.url) }));
     if (m.del) bub.append(el('span', { class: 'txt', text: 'Mensagem apagada' }));
     else if (m.text) { const tx = el('span', { class: 'txt' }); m.text.split(/(https:\/\/[^\s]+)/).forEach((ped, i) => tx.append(i % 2 ? el('a', { href: ped, target: '_blank', rel: 'noopener noreferrer', text: ped }) : ped)); bub.append(tx); }
-    bub.append(el('span', { class: 'meta' }, hora(m.ts), meu ? el('span', { class: 'st' + (st === 'f' ? ' falha' : ''), text: st === 'p' ? ' ◷' : st === 'f' ? ' ! tocar para reenviar' : ' ✓', onclick: st === 'f' ? () => reenviar(c, m) : null }) : null));
-    if (!m.del) bub.append(el('button', { class: 'mais', title: 'Opções', 'aria-label': 'Opções da mensagem', onclick: (e) => { const r = e.currentTarget.getBoundingClientRect(); menu(r.left, r.bottom + 4, [['Responder', () => { S.reply = m; dirty(); $('.composer textarea').focus(); }], m.text ? ['Copiar', () => copiar(m.text)] : null, (meu || S.mode === 'gm') ? ['Apagar para todos', () => apagarMsg(c, m), true] : null]); } }, ico('down')));
+    bub.append(el('span', { class: 'meta' }, hora(m.ts), meu ? el('span', { class: 'st' + (st === 'f' ? ' falha' : !st && leu(m) ? ' lida' : ''), text: st === 'p' ? ' ◷' : st === 'f' ? ' ! tocar para reenviar' : leu(m) ? ' ✓✓' : ' ✓', onclick: st === 'f' ? () => reenviar(c, m) : null }) : null));
+    if (!m.del) bub.append(el('button', { class: 'mais', title: 'Opções', 'aria-label': 'Opções da mensagem', onclick: (e) => { const r = e.currentTarget.getBoundingClientRect(); menu(r.left, r.bottom + 4, [el('div', { class: 'emojis' }, EMOJIS.map((x) => el('button', { text: x, 'aria-label': 'Reagir com ' + x, onclick: () => { document.querySelectorAll('.pop').forEach((p) => p.remove()); reagir(c, m, x); } }))), ['Responder', () => { S.reply = m; dirty(); $('.composer textarea').focus(); }], m.text ? ['Copiar', () => copiar(m.text)] : null, c.group && meu ? ['Quem leu', () => { const q = quemLeu(c, m); modal('Lida por', q.length ? el('div', { class: 'plist' }, q.map((x) => el('div', { class: 'prow' }, avatar(perfil(x), 36), el('b', { text: nome(x) })))) : el('p', { class: 'dica', text: 'Ninguém leu ainda.' })); }] : null, (meu || S.mode === 'gm') ? ['Apagar para todos', () => apagarMsg(c, m), true] : null]); } }, ico('down')));
+    const rs = m.del ? null : reacs.get(m.id);
+    if (rs && rs.size) { const cont = new Map(); for (const [q, e] of rs) cont.set(e, [...(cont.get(e) || []), q]); bub.classList.add('comreac'); bub.append(el('div', { class: 'reacs' }, [...cont].map(([e, q]) => el('button', { class: q.includes(eu) ? 'on' : '', title: q.map(nome).join(', '), text: e + (q.length > 1 ? ' ' + q.length : ''), onclick: () => reagir(c, m, e) })))); }
     nos.push(el('div', { class: 'row ' + (meu ? 'me' : 'them') + (ultDe === m.from ? ' junto' : '') }, bub)); ultDe = m.from;
   }
   if (!l.length) nos.push(el('p', { class: 'dica vazio', text: 'Nenhuma mensagem ainda. Mande a primeira.' }));
@@ -760,12 +883,12 @@ function desenharChat() {
 function verFoto(url) { const v = el('div', { class: 'viewer', onclick: () => v.remove() }, el('img', { src: url, alt: 'Foto ampliada' })); document.body.append(v); }
 async function abrirChat(id) {
   const c = S.chats.get(id); if (!c) return;
-  if (S.open !== id) { S.reply = null; if (!S.open) history.pushState({ chat: 1 }, ''); }
+  if (S.open !== id) { const ta = $('.composer textarea'); if (S.open) S.rasc.set(S.open, ta.value); ta.value = S.rasc.get(id) || ''; ajustar(ta); S.reply = null; if (!S.open) history.pushState({ chat: 1 }, ''); }
   S.open = id; sigChat = ''; fundo = true; $('.app').dataset.pane = 'chat'; dirty();
-  const k = await chatKeys(c); pool.sub('hist', [{ kinds: [K], authors: [k.pub], limit: 400 }]);
+  pool.sub('hist', [{ kinds: [K], authors: pubsDe(c), limit: 400 }]);
   if (innerWidth > 760) $('.composer textarea').focus();
 }
-function fecharChat() { S.open = null; S.reply = null; const a = $('.app'); if (a) a.dataset.pane = 'list'; dirty(); }
+function fecharChat() { const ta = $('.composer textarea'); if (S.open && ta) { S.rasc.set(S.open, ta.value); ta.value = ''; } S.open = null; S.reply = null; const a = $('.app'); if (a) a.dataset.pane = 'list'; dirty(); }
 function ajustar(ta) { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight + 2, 140) + 'px'; }
 
 function montar() {
@@ -780,6 +903,8 @@ function montar() {
       el('header', { class: 'bar' }, el('button', { class: 'eu', onclick: () => (gm ? trocarPersona() : meuPerfil()) }), el('span', { class: 'dot', 'data-n': 'off' }),
         gm ? [iconBtn('plus', 'Nova conversa', novaConversa), iconBtn('people', 'Perfis', telaPerfis), iconBtn('link', 'Acessos dos jogadores', telaLinks)] : iconBtn('plus', 'Nova conversa', contatos)),
       el('div', { class: 'net', hidden: true, text: 'Sem conexão. Tentando de novo…' }),
+      el('button', { class: 'nova', hidden: true, text: 'Versão nova do site. Toque para atualizar.', onclick: () => location.reload() }),
+      'Notification' in window && Notification.permission === 'default' ? el('button', { class: 'avisos', text: 'Receber aviso quando chegar mensagem', onclick: (e) => { e.currentTarget.remove(); ligarAvisos(); } }) : null,
       el('div', { class: 'search' }, el('input', { type: 'search', placeholder: 'Buscar conversa', 'aria-label': 'Buscar conversa', oninput: (e) => { S.busca = e.target.value; dirty(); } })),
       el('div', { class: 'list' })),
     el('main', { class: 'main' },
@@ -792,9 +917,10 @@ function montar() {
           iconBtn('clip', 'Enviar foto', () => arq.click()), arq, ta, iconBtn('send', 'Enviar', enviar, 'send')))));
   document.body.replaceChildren(app, el('div', { id: 'modais' }));
   addEventListener('popstate', () => { if (S.open) fecharChat(); });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { pool.acordar(); dirty(); } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { pool.acordar(); dirty(); verVersao(); } });
   addEventListener('online', () => pool.acordar());
-  setInterval(() => pool.acordar(), 20000);
+  setInterval(() => pool.acordar(), 20000); setInterval(verVersao, 900000);
+  if (navigator.serviceWorker && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 
 // ---------- entrada ----------
@@ -805,8 +931,9 @@ function ler(code) {
 }
 async function entrar(code, novo) {
   const a = ler(code); if (!a) return telaInicial('Código inválido.');
-  try { localStorage.setItem('pombo.acesso', code); } catch {}
-  if (location.hash.slice(1) !== code) history.replaceState(null, '', location.pathname + '#' + code);
+  try { localStorage.setItem('pombo.acesso', code); sessionStorage.setItem('pombo.acesso', code); } catch {}
+  // A chave do mestre não fica na barra de endereço (aparece em gravação de tela e no histórico)
+  history.replaceState(null, '', location.pathname + (a.mode === 'gm' ? '' : '#' + code));
   S.mode = a.mode; S.room = a.room; S.code = code;
   if (a.mode === 'gm') { S.scope = a.room + '.gm'; S.gmSeg = a.seg; S.gm = { keys: await keysFrom(`gm|${a.room}|${a.seg}`) }; authors.set(S.gm.keys.pub, { type: 'gm', keys: S.gm.keys, sub: 'meta' }); }
   else { S.scope = `${a.room}.${a.id}`; S.me = { id: a.id, keys: await keysFrom(`char|${a.room}|${a.id}|${a.seg}`) }; authors.set(S.me.keys.pub, { type: 'char', id: a.id, keys: S.me.keys, sub: 'meta' }); }
@@ -827,9 +954,11 @@ function telaInicial(erro) {
     el('div', { class: 'cartao' }, el('h2', { text: 'Sou o mestre' }), el('p', { class: 'dica', text: 'Crie uma mesa nova. Você cria os perfis, os grupos e fala como qualquer personagem.' }), el('button', { class: 'btn cheio', text: 'Criar mesa nova', onclick: () => entrar(`M.${rid(8)}.${rid(20)}`, true) }))));
 }
 (function iniciar() {
+  // App instalável (no iPhone, 'Adicionar à Tela de Início' usa o próprio link)
+  if (location.protocol === 'https:' && !/iPhone|iPad|Macintosh.*Mobile/.test(navigator.userAgent)) document.head.append(el('link', { rel: 'manifest', href: 'manifest.json' }));
   if (!crypto.subtle) { document.body.replaceChildren(el('div', { class: 'entry' }, el('div', { class: 'logo', text: 'Zap Invencível' }), el('p', { text: 'Este navegador abriu a página de um jeito que bloqueia a criptografia. Abra pelo link do site ou pelo Chrome.' }))); return; }
   let code = ''; try { code = decodeURIComponent(location.hash.slice(1)); } catch {}
-  if (!ler(code)) { try { code = localStorage.getItem('pombo.acesso') || ''; } catch { code = ''; } }
+  if (!ler(code)) { try { code = sessionStorage.getItem('pombo.acesso') || localStorage.getItem('pombo.acesso') || ''; } catch { code = ''; } }
   if (ler(code)) entrar(code); else telaInicial();
 })();
 })();
