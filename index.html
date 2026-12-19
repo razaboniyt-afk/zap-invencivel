@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#0d1117">
+<meta name="robots" content="noindex">
+<title>Zap Invencível</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d1117'/%3E%3Cpath d='M14 18h36a4 4 0 014 4v18a4 4 0 01-4 4H30l-10 8v-8h-6a4 4 0 01-4-4V22a4 4 0 014-4z' fill='%23f2b84b'/%3E%3C/svg%3E">
+<style>
+:root {
+  --fundo: #0d1117; --painel: #151b23; --painel2: #1c242e; --linha: #2a3441; --texto: #e8edf2; --fraco: #93a0ae;
+  --acento: #f2b84b; --acento-t: #1a1405; --meu: #1f4f86; --meu-t: #f2f7fc; --deles: #212a35; --perigo: #ff6b6b; --ok: #3fb950;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root { --fundo: #eef1f4; --painel: #ffffff; --painel2: #f3f5f8; --linha: #d9dfe6; --texto: #16202b; --fraco: #5d6b7a;
+    --acento: #b77a00; --acento-t: #ffffff; --meu: #cfe4ff; --meu-t: #0d2440; --deles: #ffffff; --perigo: #c62828; --ok: #1a7f37; color-scheme: light; }
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--fundo); color: var(--texto); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 0; padding: 0; text-align: inherit; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.ico { width: 22px; height: 22px; flex: none; }
+
+.app { display: grid; grid-template-columns: minmax(300px, 380px) 1fr; height: 100dvh; }
+.side { display: flex; flex-direction: column; min-width: 0; background: var(--painel); border-right: 1px solid var(--linha); }
+.main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.bar { display: flex; align-items: center; gap: 6px; padding: 8px 10px; min-height: 60px; background: var(--painel2); border-bottom: 1px solid var(--linha); }
+.iconbtn { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; color: var(--fraco); flex: none; }
+.iconbtn:hover { background: var(--linha); color: var(--texto); }
+.eu, .chat-quem { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; padding: 4px 6px; border-radius: 10px; }
+.eu:hover, .chat-quem:hover { background: var(--linha); }
+.pinfo { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.pinfo b, .pinfo small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pinfo small { color: var(--fraco); font-size: 12.5px; }
+.pinfo small.dig, .item-sub.dig { color: var(--ok); }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--perigo); flex: none; margin: 0 4px; }
+.dot[data-n="ok"] { background: var(--ok); } .dot[data-n="meio"] { background: var(--acento); }
+.av { width: var(--s); height: var(--s); border-radius: 50%; display: grid; place-items: center; flex: none; overflow: hidden; color: #fff; font-weight: 700; font-size: calc(var(--s) * .38); letter-spacing: .02em; }
+.av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.av.mestre { background: var(--acento); color: var(--acento-t); }
+.net { background: var(--perigo); color: #fff; text-align: center; padding: 4px; font-size: 13px; }
+.search { padding: 8px 10px; }
+.search input, .field input, .entry input { width: 100%; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--linha); background: var(--fundo); }
+.list { flex: 1; overflow-y: auto; }
+.item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border-bottom: 1px solid var(--linha); }
+.item:hover, .item.on { background: var(--painel2); }
+.item-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.item-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.item-title, .item-sub { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item-sub { color: var(--fraco); font-size: 13.5px; }
+.item-time { color: var(--fraco); font-size: 12px; flex: none; } .item-time.novo { color: var(--acento); font-weight: 600; }
+.badge { background: var(--acento); color: var(--acento-t); border-radius: 999px; min-width: 20px; height: 20px; padding: 0 6px; font-size: 12px; font-weight: 700; display: grid; place-items: center; flex: none; }
+.dica { color: var(--fraco); font-size: 13.5px; margin: 8px 0; } .dica.vazio { text-align: center; padding: 28px 18px; }
+.vazio-main { flex: 1; display: grid; place-content: center; text-align: center; color: var(--fraco); gap: 4px; }
+.logo { font-size: 38px; font-weight: 800; letter-spacing: -.03em; color: var(--acento); }
+.chat { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.voltar { display: none; }
+.msgs { flex: 1; overflow-y: auto; padding: 14px max(12px, calc((100% - 860px) / 2)); display: flex; flex-direction: column; gap: 2px; }
+.day { text-align: center; margin: 10px 0 6px; }
+.day span { background: var(--painel2); color: var(--fraco); border: 1px solid var(--linha); font-size: 12px; padding: 3px 10px; border-radius: 8px; }
+.row { display: flex; margin-top: 6px; } .row.junto { margin-top: 0; }
+.row.me { justify-content: flex-end; }
+.bub { position: relative; max-width: min(78%, 560px); padding: 6px 10px 5px; border-radius: 12px; background: var(--deles); border: 1px solid var(--linha); display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.row.me .bub { background: var(--meu); color: var(--meu-t); border-color: transparent; }
+.row.them:not(.junto) .bub { border-top-left-radius: 3px; } .row.me:not(.junto) .bub { border-top-right-radius: 3px; }
+.bub.del .txt { font-style: italic; opacity: .7; }
+.who { font-weight: 700; font-size: 13px; align-self: flex-start; filter: brightness(1.25); }
+.txt { white-space: pre-wrap; } .txt a { color: inherit; text-decoration: underline; }
+.meta { align-self: flex-end; font-size: 11px; opacity: .7; margin-top: 1px; white-space: nowrap; }
+.st.falha { color: var(--perigo); font-weight: 700; cursor: pointer; opacity: 1; }
+.pic { max-width: 100%; max-height: 340px; border-radius: 8px; margin: 2px 0 4px; cursor: zoom-in; display: block; }
+.quote { display: flex; flex-direction: column; border-left: 3px solid var(--acento); background: rgba(127, 127, 127, .16); padding: 3px 8px; border-radius: 6px; margin-bottom: 4px; font-size: 13px; min-width: 0; flex: 1; }
+.quote span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .85; }
+.mais { position: absolute; top: 2px; right: 2px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; opacity: 0; background: inherit; }
+.mais .ico { width: 16px; height: 16px; }
+.bub:hover .mais, .mais:focus-visible { opacity: .9; }
+@media (hover: none) { .mais { opacity: .45; } }
+.replybar { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: var(--painel2); border-top: 1px solid var(--linha); }
+.composer { display: flex; align-items: flex-end; gap: 6px; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); background: var(--painel2); border-top: 1px solid var(--linha); }
+.composer textarea { flex: 1; min-width: 0; resize: none; min-height: 40px; max-height: 140px; line-height: 20px; overflow-y: auto; padding: 9px 12px; border-radius: 18px; border: 1px solid var(--linha); background: var(--fundo); }
+.send { background: var(--acento); color: var(--acento-t); } .send:hover { background: var(--acento); color: var(--acento-t); filter: brightness(1.1); }
+.chip { display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 8px 0 6px; border-radius: 20px; border: 1px solid var(--linha); background: var(--fundo); font-size: 13px; font-weight: 600; max-width: 150px; flex: none; }
+.chip span:not(.av) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .chip .ico { width: 14px; height: 14px; }
+
+.modal-bg { position: fixed; inset: 0; background: rgba(0, 0, 0, .6); display: grid; place-items: center; padding: 12px; z-index: 20; }
+.modal { background: var(--painel); border: 1px solid var(--linha); border-radius: 16px; width: min(440px, 100%); max-height: min(92dvh, 760px); display: flex; flex-direction: column; }
+.modal-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 8px 18px; border-bottom: 1px solid var(--linha); }
+.modal-head h2 { font-size: 17px; margin: 0; }
+.modal-body { padding: 16px 18px 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+.field { display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: var(--fraco); }
+.field input { color: var(--texto); font-size: 15px; }
+.check { display: flex; gap: 10px; align-items: flex-start; } .check input { margin-top: 3px; width: 18px; height: 18px; accent-color: var(--acento); }
+.check small { display: block; color: var(--fraco); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 9px 14px; border-radius: 10px; border: 1px solid var(--linha); background: var(--painel2); font-weight: 600; }
+.btn:hover { filter: brightness(1.12); } .btn .ico { width: 18px; height: 18px; }
+.btn.primary { background: var(--acento); color: var(--acento-t); border-color: transparent; }
+.btn.perigo { color: var(--perigo); } .btn.cheio { width: 100%; } .btn.centro { align-self: center; margin-bottom: 8px; }
+.linkbtn { color: var(--fraco); text-decoration: underline; font-size: 13px; }
+.acoes { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 4px; }
+.fotobox { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.fotobtn { position: relative; border-radius: 50%; }
+.fotocam { position: absolute; right: -2px; bottom: -2px; width: 32px; height: 32px; border-radius: 50%; background: var(--acento); color: var(--acento-t); display: grid; place-items: center; border: 2px solid var(--painel); }
+.fotocam .ico { width: 17px; height: 17px; }
+.swatches { display: flex; gap: 8px; flex-wrap: wrap; }
+.sw { width: 28px; height: 28px; border-radius: 50%; border: 2px solid transparent; } .sw.on { border-color: var(--texto); }
+.plist { display: flex; flex-direction: column; } .plist.rolagem { max-height: 260px; overflow-y: auto; border: 1px solid var(--linha); border-radius: 10px; }
+.prow { display: flex; align-items: center; gap: 10px; padding: 8px 6px; border-radius: 10px; width: 100%; color: var(--texto); font-size: 15px; }
+button.prow:hover, label.prow:hover, .prow.on { background: var(--painel2); }
+.prow input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--acento); }
+.tag { font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--linha); color: var(--fraco); flex: none; } .tag.jog { color: var(--acento); border-color: var(--acento); }
+.tabs { display: grid; grid-template-columns: 1fr 1fr; background: var(--fundo); border-radius: 10px; padding: 3px; }
+.tabs button { padding: 8px; border-radius: 8px; text-align: center; font-weight: 600; color: var(--fraco); } .tabs .on { background: var(--painel2); color: var(--texto); }
+.perfilzao { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; } .perfilzao h3, .centro { margin: 6px 0 0; text-align: center; font-size: 20px; }
+.recado { color: var(--fraco); margin: 0; }
+.chave code { display: block; padding: 10px; background: var(--fundo); border: 1px dashed var(--linha); border-radius: 8px; color: var(--texto); font-size: 13px; overflow-wrap: anywhere; user-select: all; }
+.pop { position: fixed; z-index: 30; background: var(--painel); border: 1px solid var(--linha); border-radius: 10px; padding: 4px; min-width: 170px; box-shadow: 0 8px 28px rgba(0, 0, 0, .4); display: flex; flex-direction: column; }
+.pop-item { padding: 9px 12px; border-radius: 7px; } .pop-item:hover { background: var(--painel2); } .pop-item.perigo { color: var(--perigo); }
+.toast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); background: var(--texto); color: var(--fundo); padding: 8px 16px; border-radius: 999px; font-weight: 600; z-index: 40; }
+.viewer { position: fixed; inset: 0; background: rgba(0, 0, 0, .92); display: grid; place-items: center; z-index: 50; cursor: zoom-out; }
+.viewer img { max-width: 96vw; max-height: 94dvh; border-radius: 6px; }
+.entry { height: 100dvh; overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 8vh 16px 24px; }
+.entry .sub { color: var(--fraco); margin: -10px 0 8px; }
+.cartao { width: min(400px, 100%); background: var(--painel); border: 1px solid var(--linha); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.cartao h2 { margin: 0; font-size: 16px; } .erro { color: var(--perigo); margin: 0; font-size: 13px; min-height: 1em; }
+
+@media (max-width: 760px) {
+  .app { grid-template-columns: 1fr; }
+  .app[data-pane="list"] .main, .app[data-pane="chat"] .side { display: none; }
+  .voltar { display: grid; }
+  .bub { max-width: 86%; }
+}
+@media (prefers-reduced-motion: no-preference) { .toast { animation: sobe .18s ease-out; } @keyframes sobe { from { opacity: 0; transform: translate(-50%, 8px); } } }
+
+</style>
+</head>
+<body>
+<noscript>Este aplicativo precisa de JavaScript ligado.</noscript>
+<script>var Noble=(()=>{var Wt=Object.defineProperty;var $e=Object.getOwnPropertyDescriptor;var Fe=Object.getOwnPropertyNames;var tn=Object.prototype.hasOwnProperty;var Be=(t,n)=>{for(var e in n)Wt(t,e,{get:n[e],enumerable:!0})},en=(t,n,e,r)=>{if(n&&typeof n=="object"||typeof n=="function")for(let o of Fe(n))!tn.call(t,o)&&o!==e&&Wt(t,o,{get:()=>n[o],enumerable:!(r=$e(n,o))||r.enumerable});return t};var nn=t=>en(Wt({},"__esModule",{value:!0}),t);var Cn={};Be(Cn,{schnorr:()=>Je});function Ee(t){if(!Number.isSafeInteger(t)||t<0)throw new Error("positive integer expected, got "+t)}function rn(t){return t instanceof Uint8Array||ArrayBuffer.isView(t)&&t.constructor.name==="Uint8Array"}function bt(t,...n){if(!rn(t))throw new Error("Uint8Array expected");if(n.length>0&&!n.includes(t.length))throw new Error("Uint8Array expected of length "+n+", got length="+t.length)}function ve(t){if(typeof t!="function"||typeof t.create!="function")throw new Error("Hash should be wrapped by utils.wrapConstructor");Ee(t.outputLen),Ee(t.blockLen)}function yt(t,n=!0){if(t.destroyed)throw new Error("Hash instance has been destroyed");if(n&&t.finished)throw new Error("Hash#digest() has already been called")}function Se(t,n){bt(t);let e=n.outputLen;if(t.length<e)throw new Error("digestInto() expects output buffer of length at least "+e)}var at=typeof globalThis=="object"&&"crypto"in globalThis?globalThis.crypto:void 0;function Lt(t){return new DataView(t.buffer,t.byteOffset,t.byteLength)}function G(t,n){return t<<32-n|t>>>n}function on(t){if(typeof t!="string")throw new Error("utf8ToBytes expected string, got "+typeof t);return new Uint8Array(new TextEncoder().encode(t))}function At(t){return typeof t=="string"&&(t=on(t)),bt(t),t}function Ae(...t){let n=0;for(let r=0;r<t.length;r++){let o=t[r];bt(o),n+=o.length}let e=new Uint8Array(n);for(let r=0,o=0;r<t.length;r++){let i=t[r];e.set(i,o),o+=i.length}return e}var xt=class{clone(){return this._cloneInto()}};function Ie(t){let n=r=>t().update(At(r)).digest(),e=t();return n.outputLen=e.outputLen,n.blockLen=e.blockLen,n.create=()=>t(),n}function Nt(t=32){if(at&&typeof at.getRandomValues=="function")return at.getRandomValues(new Uint8Array(t));if(at&&typeof at.randomBytes=="function")return at.randomBytes(t);throw new Error("crypto.getRandomValues must be defined")}function sn(t,n,e,r){if(typeof t.setBigUint64=="function")return t.setBigUint64(n,e,r);let o=BigInt(32),i=BigInt(4294967295),c=Number(e>>o&i),f=Number(e&i),s=r?4:0,u=r?0:4;t.setUint32(n+s,c,r),t.setUint32(n+u,f,r)}function Oe(t,n,e){return t&n^~t&e}function Te(t,n,e){return t&n^t&e^n&e}var Ut=class extends xt{constructor(n,e,r,o){super(),this.blockLen=n,this.outputLen=e,this.padOffset=r,this.isLE=o,this.finished=!1,this.length=0,this.pos=0,this.destroyed=!1,this.buffer=new Uint8Array(n),this.view=Lt(this.buffer)}update(n){yt(this);let{view:e,buffer:r,blockLen:o}=this;n=At(n);let i=n.length;for(let c=0;c<i;){let f=Math.min(o-this.pos,i-c);if(f===o){let s=Lt(n);for(;o<=i-c;c+=o)this.process(s,c);continue}r.set(n.subarray(c,c+f),this.pos),this.pos+=f,c+=f,this.pos===o&&(this.process(e,0),this.pos=0)}return this.length+=n.length,this.roundClean(),this}digestInto(n){yt(this),Se(n,this),this.finished=!0;let{buffer:e,view:r,blockLen:o,isLE:i}=this,{pos:c}=this;e[c++]=128,this.buffer.subarray(c).fill(0),this.padOffset>o-c&&(this.process(r,0),c=0);for(let h=c;h<o;h++)e[h]=0;sn(r,o-8,BigInt(this.length*8),i),this.process(r,0);let f=Lt(n),s=this.outputLen;if(s%4)throw new Error("_sha2: outputLen should be aligned to 32bit");let u=s/4,g=this.get();if(u>g.length)throw new Error("_sha2: outputLen bigger than state");for(let h=0;h<u;h++)f.setUint32(4*h,g[h],i)}digest(){let{buffer:n,outputLen:e}=this;this.digestInto(n);let r=n.slice(0,e);return this.destroy(),r}_cloneInto(n){n||(n=new this.constructor),n.set(...this.get());let{blockLen:e,buffer:r,length:o,finished:i,destroyed:c,pos:f}=this;return n.length=o,n.pos=f,n.finished=i,n.destroyed=c,o%e&&n.buffer.set(r),n}};var cn=new Uint32Array([1116352408,1899447441,3049323471,3921009573,961987163,1508970993,2453635748,2870763221,3624381080,310598401,607225278,1426881987,1925078388,2162078206,2614888103,3248222580,3835390401,4022224774,264347078,604807628,770255983,1249150122,1555081692,1996064986,2554220882,2821834349,2952996808,3210313671,3336571891,3584528711,113926993,338241895,666307205,773529912,1294757372,1396182291,1695183700,1986661051,2177026350,2456956037,2730485921,2820302411,3259730800,3345764771,3516065817,3600352804,4094571909,275423344,430227734,506948616,659060556,883997877,958139571,1322822218,1537002063,1747873779,1955562222,2024104815,2227730452,2361852424,2428436474,2756734187,3204031479,3329325298]),nt=new Uint32Array([1779033703,3144134277,1013904242,2773480762,1359893119,2600822924,528734635,1541459225]),rt=new Uint32Array(64),Xt=class extends Ut{constructor(){super(64,32,8,!1),this.A=nt[0]|0,this.B=nt[1]|0,this.C=nt[2]|0,this.D=nt[3]|0,this.E=nt[4]|0,this.F=nt[5]|0,this.G=nt[6]|0,this.H=nt[7]|0}get(){let{A:n,B:e,C:r,D:o,E:i,F:c,G:f,H:s}=this;return[n,e,r,o,i,c,f,s]}set(n,e,r,o,i,c,f,s){this.A=n|0,this.B=e|0,this.C=r|0,this.D=o|0,this.E=i|0,this.F=c|0,this.G=f|0,this.H=s|0}process(n,e){for(let h=0;h<16;h++,e+=4)rt[h]=n.getUint32(e,!1);for(let h=16;h<64;h++){let l=rt[h-15],b=rt[h-2],O=G(l,7)^G(l,18)^l>>>3,y=G(b,17)^G(b,19)^b>>>10;rt[h]=y+rt[h-7]+O+rt[h-16]|0}let{A:r,B:o,C:i,D:c,E:f,F:s,G:u,H:g}=this;for(let h=0;h<64;h++){let l=G(f,6)^G(f,11)^G(f,25),b=g+l+Oe(f,s,u)+cn[h]+rt[h]|0,y=(G(r,2)^G(r,13)^G(r,22))+Te(r,o,i)|0;g=u,u=s,s=f,f=c+b|0,c=i,i=o,o=r,r=b+y|0}r=r+this.A|0,o=o+this.B|0,i=i+this.C|0,c=c+this.D|0,f=f+this.E|0,s=s+this.F|0,u=u+this.G|0,g=g+this.H|0,this.set(r,o,i,c,f,s,u,g)}roundClean(){rt.fill(0)}destroy(){this.set(0,0,0,0,0,0,0,0),this.buffer.fill(0)}};var Rt=Ie(()=>new Xt);var _t=class extends xt{constructor(n,e){super(),this.finished=!1,this.destroyed=!1,ve(n);let r=At(e);if(this.iHash=n.create(),typeof this.iHash.update!="function")throw new Error("Expected instance of class which extends utils.Hash");this.blockLen=this.iHash.blockLen,this.outputLen=this.iHash.outputLen;let o=this.blockLen,i=new Uint8Array(o);i.set(r.length>o?n.create().update(r).digest():r);for(let c=0;c<i.length;c++)i[c]^=54;this.iHash.update(i),this.oHash=n.create();for(let c=0;c<i.length;c++)i[c]^=106;this.oHash.update(i),i.fill(0)}update(n){return yt(this),this.iHash.update(n),this}digestInto(n){yt(this),bt(n,this.outputLen),this.finished=!0,this.iHash.digestInto(n),this.oHash.update(n),this.oHash.digestInto(n),this.destroy()}digest(){let n=new Uint8Array(this.oHash.outputLen);return this.digestInto(n),n}_cloneInto(n){n||(n=Object.create(Object.getPrototypeOf(this),{}));let{oHash:e,iHash:r,finished:o,destroyed:i,blockLen:c,outputLen:f}=this;return n=n,n.finished=o,n.destroyed=i,n.blockLen=c,n.outputLen=f,n.oHash=e._cloneInto(n.oHash),n.iHash=r._cloneInto(n.iHash),n}destroy(){this.destroyed=!0,this.oHash.destroy(),this.iHash.destroy()}},Qt=(t,n,e)=>new _t(t,n).update(e).digest();Qt.create=(t,n)=>new _t(t,n);var ne={};Be(ne,{aInRange:()=>X,abool:()=>ut,abytes:()=>Bt,bitGet:()=>hn,bitLen:()=>te,bitMask:()=>It,bitSet:()=>gn,bytesToHex:()=>lt,bytesToNumberBE:()=>D,bytesToNumberLE:()=>Ct,concatBytes:()=>$,createHmacDrbg:()=>ee,ensureBytes:()=>H,equalBytes:()=>ln,hexToBytes:()=>ht,hexToNumber:()=>Ft,inRange:()=>it,isBytes:()=>ot,memoized:()=>Zt,notImplemented:()=>wn,numberToBytesBE:()=>W,numberToBytesLE:()=>Vt,numberToHexUnpadded:()=>dt,numberToVarBytesBE:()=>un,utf8ToBytes:()=>dn,validateObject:()=>st});var Ht=BigInt(0),kt=BigInt(1),fn=BigInt(2);function ot(t){return t instanceof Uint8Array||ArrayBuffer.isView(t)&&t.constructor.name==="Uint8Array"}function Bt(t){if(!ot(t))throw new Error("Uint8Array expected")}function ut(t,n){if(typeof n!="boolean")throw new Error(t+" boolean expected, got "+n)}var an=Array.from({length:256},(t,n)=>n.toString(16).padStart(2,"0"));function lt(t){Bt(t);let n="";for(let e=0;e<t.length;e++)n+=an[t[e]];return n}function dt(t){let n=t.toString(16);return n.length&1?"0"+n:n}function Ft(t){if(typeof t!="string")throw new Error("hex string expected, got "+typeof t);return t===""?Ht:BigInt("0x"+t)}var J={_0:48,_9:57,A:65,F:70,a:97,f:102};function qe(t){if(t>=J._0&&t<=J._9)return t-J._0;if(t>=J.A&&t<=J.F)return t-(J.A-10);if(t>=J.a&&t<=J.f)return t-(J.a-10)}function ht(t){if(typeof t!="string")throw new Error("hex string expected, got "+typeof t);let n=t.length,e=n/2;if(n%2)throw new Error("hex string expected, got unpadded hex of length "+n);let r=new Uint8Array(e);for(let o=0,i=0;o<e;o++,i+=2){let c=qe(t.charCodeAt(i)),f=qe(t.charCodeAt(i+1));if(c===void 0||f===void 0){let s=t[i]+t[i+1];throw new Error('hex string expected, got non-hex character "'+s+'" at index '+i)}r[o]=c*16+f}return r}function D(t){return Ft(lt(t))}function Ct(t){return Bt(t),Ft(lt(Uint8Array.from(t).reverse()))}function W(t,n){return ht(t.toString(16).padStart(n*2,"0"))}function Vt(t,n){return W(t,n).reverse()}function un(t){return ht(dt(t))}function H(t,n,e){let r;if(typeof n=="string")try{r=ht(n)}catch(i){throw new Error(t+" must be hex string or Uint8Array, cause: "+i)}else if(ot(n))r=Uint8Array.from(n);else throw new Error(t+" must be hex string or Uint8Array");let o=r.length;if(typeof e=="number"&&o!==e)throw new Error(t+" of length "+e+" expected, got "+o);return r}function $(...t){let n=0;for(let r=0;r<t.length;r++){let o=t[r];Bt(o),n+=o.length}let e=new Uint8Array(n);for(let r=0,o=0;r<t.length;r++){let i=t[r];e.set(i,o),o+=i.length}return e}function ln(t,n){if(t.length!==n.length)return!1;let e=0;for(let r=0;r<t.length;r++)e|=t[r]^n[r];return e===0}function dn(t){if(typeof t!="string")throw new Error("string expected");return new Uint8Array(new TextEncoder().encode(t))}var Jt=t=>typeof t=="bigint"&&Ht<=t;function it(t,n,e){return Jt(t)&&Jt(n)&&Jt(e)&&n<=t&&t<e}function X(t,n,e,r){if(!it(n,e,r))throw new Error("expected valid "+t+": "+e+" <= n < "+r+", got "+n)}function te(t){let n;for(n=0;t>Ht;t>>=kt,n+=1);return n}function hn(t,n){return t>>BigInt(n)&kt}function gn(t,n,e){return t|(e?kt:Ht)<<BigInt(n)}var It=t=>(fn<<BigInt(t-1))-kt,$t=t=>new Uint8Array(t),Le=t=>Uint8Array.from(t);function ee(t,n,e){if(typeof t!="number"||t<2)throw new Error("hashLen must be a number");if(typeof n!="number"||n<2)throw new Error("qByteLen must be a number");if(typeof e!="function")throw new Error("hmacFn must be a function");let r=$t(t),o=$t(t),i=0,c=()=>{r.fill(1),o.fill(0),i=0},f=(...h)=>e(o,r,...h),s=(h=$t())=>{o=f(Le([0]),h),r=f(),h.length!==0&&(o=f(Le([1]),h),r=f())},u=()=>{if(i++>=1e3)throw new Error("drbg: tried 1000 values");let h=0,l=[];for(;h<n;){r=f();let b=r.slice();l.push(b),h+=r.length}return $(...l)};return(h,l)=>{c(),s(h);let b;for(;!(b=l(u()));)s();return c(),b}}var pn={bigint:t=>typeof t=="bigint",function:t=>typeof t=="function",boolean:t=>typeof t=="boolean",string:t=>typeof t=="string",stringOrUint8Array:t=>typeof t=="string"||ot(t),isSafeInteger:t=>Number.isSafeInteger(t),array:t=>Array.isArray(t),field:(t,n)=>n.Fp.isValid(t),hash:t=>typeof t=="function"&&Number.isSafeInteger(t.outputLen)};function st(t,n,e={}){let r=(o,i,c)=>{let f=pn[i];if(typeof f!="function")throw new Error("invalid validator function");let s=t[o];if(!(c&&s===void 0)&&!f(s,t))throw new Error("param "+String(o)+" is invalid. Expected "+i+", got "+s)};for(let[o,i]of Object.entries(n))r(o,i,!1);for(let[o,i]of Object.entries(e))r(o,i,!0);return t}var wn=()=>{throw new Error("not implemented")};function Zt(t){let n=new WeakMap;return(e,...r)=>{let o=n.get(e);if(o!==void 0)return o;let i=t(e,...r);return n.set(e,i),i}}var C=BigInt(0),R=BigInt(1),gt=BigInt(2),mn=BigInt(3),re=BigInt(4),Ne=BigInt(5),Ue=BigInt(8),bn=BigInt(9),yn=BigInt(16);function k(t,n){let e=t%n;return e>=C?e:n+e}function xn(t,n,e){if(n<C)throw new Error("invalid exponent, negatives unsupported");if(e<=C)throw new Error("invalid modulus");if(e===R)return C;let r=R;for(;n>C;)n&R&&(r=r*t%e),t=t*t%e,n>>=R;return r}function K(t,n,e){let r=t;for(;n-- >C;)r*=r,r%=e;return r}function Mt(t,n){if(t===C)throw new Error("invert: expected non-zero number");if(n<=C)throw new Error("invert: expected positive modulus, got "+n);let e=k(t,n),r=n,o=C,i=R,c=R,f=C;for(;e!==C;){let u=r/e,g=r%e,h=o-c*u,l=i-f*u;r=e,e=g,o=c,i=f,c=h,f=l}if(r!==R)throw new Error("invert: does not exist");return k(o,n)}function Bn(t){let n=(t-R)/gt,e,r,o;for(e=t-R,r=0;e%gt===C;e/=gt,r++);for(o=gt;o<t&&xn(o,n,t)!==t-R;o++)if(o>1e3)throw new Error("Cannot find square root: likely non-prime P");if(r===1){let c=(t+R)/re;return function(s,u){let g=s.pow(u,c);if(!s.eql(s.sqr(g),u))throw new Error("Cannot find square root");return g}}let i=(e+R)/gt;return function(f,s){if(f.pow(s,n)===f.neg(f.ONE))throw new Error("Cannot find square root");let u=r,g=f.pow(f.mul(f.ONE,o),e),h=f.pow(s,i),l=f.pow(s,e);for(;!f.eql(l,f.ONE);){if(f.eql(l,f.ZERO))return f.ZERO;let b=1;for(let y=f.sqr(l);b<u&&!f.eql(y,f.ONE);b++)y=f.sqr(y);let O=f.pow(g,R<<BigInt(u-b-1));g=f.sqr(O),h=f.mul(h,O),l=f.mul(l,g),u=b}return h}}function En(t){if(t%re===mn){let n=(t+R)/re;return function(r,o){let i=r.pow(o,n);if(!r.eql(r.sqr(i),o))throw new Error("Cannot find square root");return i}}if(t%Ue===Ne){let n=(t-Ne)/Ue;return function(r,o){let i=r.mul(o,gt),c=r.pow(i,n),f=r.mul(o,c),s=r.mul(r.mul(f,gt),c),u=r.mul(f,r.sub(s,r.ONE));if(!r.eql(r.sqr(u),o))throw new Error("Cannot find square root");return u}}return t%yn,Bn(t)}var vn=["create","isValid","is0","neg","inv","sqrt","sqr","eql","add","sub","mul","pow","div","addN","subN","mulN","sqrN"];function oe(t){let n={ORDER:"bigint",MASK:"bigint",BYTES:"isSafeInteger",BITS:"isSafeInteger"},e=vn.reduce((r,o)=>(r[o]="function",r),n);return st(t,e)}function Sn(t,n,e){if(e<C)throw new Error("invalid exponent, negatives unsupported");if(e===C)return t.ONE;if(e===R)return n;let r=t.ONE,o=n;for(;e>C;)e&R&&(r=t.mul(r,o)),o=t.sqr(o),e>>=R;return r}function An(t,n){let e=new Array(n.length),r=n.reduce((i,c,f)=>t.is0(c)?i:(e[f]=i,t.mul(i,c)),t.ONE),o=t.inv(r);return n.reduceRight((i,c,f)=>t.is0(c)?i:(e[f]=t.mul(i,e[f]),t.mul(i,c)),o),e}function ie(t,n){let e=n!==void 0?n:t.toString(2).length,r=Math.ceil(e/8);return{nBitLength:e,nByteLength:r}}function jt(t,n,e=!1,r={}){if(t<=C)throw new Error("invalid field: expected ORDER > 0, got "+t);let{nBitLength:o,nByteLength:i}=ie(t,n);if(i>2048)throw new Error("invalid field: expected ORDER of <= 2048 bytes");let c,f=Object.freeze({ORDER:t,isLE:e,BITS:o,BYTES:i,MASK:It(o),ZERO:C,ONE:R,create:s=>k(s,t),isValid:s=>{if(typeof s!="bigint")throw new Error("invalid field element: expected bigint, got "+typeof s);return C<=s&&s<t},is0:s=>s===C,isOdd:s=>(s&R)===R,neg:s=>k(-s,t),eql:(s,u)=>s===u,sqr:s=>k(s*s,t),add:(s,u)=>k(s+u,t),sub:(s,u)=>k(s-u,t),mul:(s,u)=>k(s*u,t),pow:(s,u)=>Sn(f,s,u),div:(s,u)=>k(s*Mt(u,t),t),sqrN:s=>s*s,addN:(s,u)=>s+u,subN:(s,u)=>s-u,mulN:(s,u)=>s*u,inv:s=>Mt(s,t),sqrt:r.sqrt||(s=>(c||(c=En(t)),c(f,s))),invertBatch:s=>An(f,s),cmov:(s,u,g)=>g?u:s,toBytes:s=>e?Vt(s,i):W(s,i),fromBytes:s=>{if(s.length!==i)throw new Error("Field.fromBytes: expected "+i+" bytes, got "+s.length);return e?Ct(s):D(s)}});return Object.freeze(f)}function Re(t){if(typeof t!="bigint")throw new Error("field order must be bigint");let n=t.toString(2).length;return Math.ceil(n/8)}function se(t){let n=Re(t);return n+Math.ceil(n/2)}function _e(t,n,e=!1){let r=t.length,o=Re(n),i=se(n);if(r<16||r<i||r>1024)throw new Error("expected "+i+"-1024 bytes of input, got "+r);let c=e?Ct(t):D(t),f=k(c,n-R)+R;return e?Vt(f,o):W(f,o)}var He=BigInt(0),zt=BigInt(1);function ce(t,n){let e=n.negate();return t?e:n}function ke(t,n){if(!Number.isSafeInteger(t)||t<=0||t>n)throw new Error("invalid window size, expected [1.."+n+"], got W="+t)}function fe(t,n){ke(t,n);let e=Math.ceil(n/t)+1,r=2**(t-1);return{windows:e,windowSize:r}}function In(t,n){if(!Array.isArray(t))throw new Error("array expected");t.forEach((e,r)=>{if(!(e instanceof n))throw new Error("invalid point at index "+r)})}function On(t,n){if(!Array.isArray(t))throw new Error("array of scalars expected");t.forEach((e,r)=>{if(!n.isValid(e))throw new Error("invalid scalar at index "+r)})}var ae=new WeakMap,Ce=new WeakMap;function ue(t){return Ce.get(t)||1}function Ve(t,n){return{constTimeNegate:ce,hasPrecomputes(e){return ue(e)!==1},unsafeLadder(e,r,o=t.ZERO){let i=e;for(;r>He;)r&zt&&(o=o.add(i)),i=i.double(),r>>=zt;return o},precomputeWindow(e,r){let{windows:o,windowSize:i}=fe(r,n),c=[],f=e,s=f;for(let u=0;u<o;u++){s=f,c.push(s);for(let g=1;g<i;g++)s=s.add(f),c.push(s);f=s.double()}return c},wNAF(e,r,o){let{windows:i,windowSize:c}=fe(e,n),f=t.ZERO,s=t.BASE,u=BigInt(2**e-1),g=2**e,h=BigInt(e);for(let l=0;l<i;l++){let b=l*c,O=Number(o&u);o>>=h,O>c&&(O-=g,o+=zt);let y=b,a=b+Math.abs(O)-1,p=l%2!==0,x=O<0;O===0?s=s.add(ce(p,r[y])):f=f.add(ce(x,r[a]))}return{p:f,f:s}},wNAFUnsafe(e,r,o,i=t.ZERO){let{windows:c,windowSize:f}=fe(e,n),s=BigInt(2**e-1),u=2**e,g=BigInt(e);for(let h=0;h<c;h++){let l=h*f;if(o===He)break;let b=Number(o&s);if(o>>=g,b>f&&(b-=u,o+=zt),b===0)continue;let O=r[l+Math.abs(b)-1];b<0&&(O=O.negate()),i=i.add(O)}return i},getPrecomputes(e,r,o){let i=ae.get(r);return i||(i=this.precomputeWindow(r,e),e!==1&&ae.set(r,o(i))),i},wNAFCached(e,r,o){let i=ue(e);return this.wNAF(i,this.getPrecomputes(i,e,o),r)},wNAFCachedUnsafe(e,r,o,i){let c=ue(e);return c===1?this.unsafeLadder(e,r,i):this.wNAFUnsafe(c,this.getPrecomputes(c,e,o),r,i)},setWindowSize(e,r){ke(r,n),Ce.set(e,r),ae.delete(e)}}}function Ze(t,n,e,r){if(In(e,t),On(r,n),e.length!==r.length)throw new Error("arrays of points and scalars must have equal length");let o=t.ZERO,i=te(BigInt(e.length)),c=i>12?i-3:i>4?i-2:i?2:1,f=(1<<c)-1,s=new Array(f+1).fill(o),u=Math.floor((n.BITS-1)/c)*c,g=o;for(let h=u;h>=0;h-=c){s.fill(o);for(let b=0;b<r.length;b++){let O=r[b],y=Number(O>>BigInt(h)&BigInt(f));s[y]=s[y].add(e[b])}let l=o;for(let b=s.length-1,O=o;b>0;b--)O=O.add(s[b]),l=l.add(O);if(g=g.add(l),h!==0)for(let b=0;b<c;b++)g=g.double()}return g}function le(t){return oe(t.Fp),st(t,{n:"bigint",h:"bigint",Gx:"field",Gy:"field"},{nBitLength:"isSafeInteger",nByteLength:"isSafeInteger"}),Object.freeze({...ie(t.n,t.nBitLength),...t,p:t.Fp.ORDER})}function Me(t){t.lowS!==void 0&&ut("lowS",t.lowS),t.prehash!==void 0&&ut("prehash",t.prehash)}function Tn(t){let n=le(t);st(n,{a:"field",b:"field"},{allowedPrivateKeyLengths:"array",wrapPrivateKey:"boolean",isTorsionFree:"function",clearCofactor:"function",allowInfinityPoint:"boolean",fromBytes:"function",toBytes:"function"});let{endo:e,Fp:r,a:o}=n;if(e){if(!r.eql(o,r.ZERO))throw new Error("invalid endomorphism, can only be defined for Koblitz curves that have a=0");if(typeof e!="object"||typeof e.beta!="bigint"||typeof e.splitScalar!="function")throw new Error("invalid endomorphism, expected beta: bigint and splitScalar: function")}return Object.freeze({...n})}var{bytesToNumberBE:qn,hexToBytes:Ln}=ne,de=class extends Error{constructor(n=""){super(n)}},F={Err:de,_tlv:{encode:(t,n)=>{let{Err:e}=F;if(t<0||t>256)throw new e("tlv.encode: wrong tag");if(n.length&1)throw new e("tlv.encode: unpadded data");let r=n.length/2,o=dt(r);if(o.length/2&128)throw new e("tlv.encode: long form length too big");let i=r>127?dt(o.length/2|128):"";return dt(t)+i+o+n},decode(t,n){let{Err:e}=F,r=0;if(t<0||t>256)throw new e("tlv.encode: wrong tag");if(n.length<2||n[r++]!==t)throw new e("tlv.decode: wrong tlv");let o=n[r++],i=!!(o&128),c=0;if(!i)c=o;else{let s=o&127;if(!s)throw new e("tlv.decode(long): indefinite length not supported");if(s>4)throw new e("tlv.decode(long): byte length is too big");let u=n.subarray(r,r+s);if(u.length!==s)throw new e("tlv.decode: length bytes not complete");if(u[0]===0)throw new e("tlv.decode(long): zero leftmost byte");for(let g of u)c=c<<8|g;if(r+=s,c<128)throw new e("tlv.decode(long): not minimal encoding")}let f=n.subarray(r,r+c);if(f.length!==c)throw new e("tlv.decode: wrong value length");return{v:f,l:n.subarray(r+c)}}},_int:{encode(t){let{Err:n}=F;if(t<tt)throw new n("integer: negative integers are not allowed");let e=dt(t);if(Number.parseInt(e[0],16)&8&&(e="00"+e),e.length&1)throw new n("unexpected DER parsing assertion: unpadded hex");return e},decode(t){let{Err:n}=F;if(t[0]&128)throw new n("invalid signature integer: negative");if(t[0]===0&&!(t[1]&128))throw new n("invalid signature integer: unnecessary leading zero");return qn(t)}},toSig(t){let{Err:n,_int:e,_tlv:r}=F,o=typeof t=="string"?Ln(t):t;Bt(o);let{v:i,l:c}=r.decode(48,o);if(c.length)throw new n("invalid signature: left bytes after parsing");let{v:f,l:s}=r.decode(2,i),{v:u,l:g}=r.decode(2,s);if(g.length)throw new n("invalid signature: left bytes after parsing");return{r:e.decode(f),s:e.decode(u)}},hexFromSig(t){let{_tlv:n,_int:e}=F,r=n.encode(2,e.encode(t.r)),o=n.encode(2,e.encode(t.s)),i=r+o;return n.encode(48,i)}},tt=BigInt(0),V=BigInt(1),cr=BigInt(2),je=BigInt(3),fr=BigInt(4);function Nn(t){let n=Tn(t),{Fp:e}=n,r=jt(n.n,n.nBitLength),o=n.toBytes||((y,a,p)=>{let x=a.toAffine();return $(Uint8Array.from([4]),e.toBytes(x.x),e.toBytes(x.y))}),i=n.fromBytes||(y=>{let a=y.subarray(1),p=e.fromBytes(a.subarray(0,e.BYTES)),x=e.fromBytes(a.subarray(e.BYTES,2*e.BYTES));return{x:p,y:x}});function c(y){let{a,b:p}=n,x=e.sqr(y),B=e.mul(x,y);return e.add(e.add(B,e.mul(y,a)),p)}if(!e.eql(e.sqr(n.Gy),c(n.Gx)))throw new Error("bad generator point: equation left != right");function f(y){return it(y,V,n.n)}function s(y){let{allowedPrivateKeyLengths:a,nByteLength:p,wrapPrivateKey:x,n:B}=n;if(a&&typeof y!="bigint"){if(ot(y)&&(y=lt(y)),typeof y!="string"||!a.includes(y.length))throw new Error("invalid private key");y=y.padStart(p*2,"0")}let T;try{T=typeof y=="bigint"?y:D(H("private key",y,p))}catch{throw new Error("invalid private key, expected hex or "+p+" bytes, got "+typeof y)}return x&&(T=k(T,B)),X("private key",T,V,B),T}function u(y){if(!(y instanceof l))throw new Error("ProjectivePoint expected")}let g=Zt((y,a)=>{let{px:p,py:x,pz:B}=y;if(e.eql(B,e.ONE))return{x:p,y:x};let T=y.is0();a==null&&(a=T?e.ONE:e.inv(B));let L=e.mul(p,a),I=e.mul(x,a),E=e.mul(B,a);if(T)return{x:e.ZERO,y:e.ZERO};if(!e.eql(E,e.ONE))throw new Error("invZ was invalid");return{x:L,y:I}}),h=Zt(y=>{if(y.is0()){if(n.allowInfinityPoint&&!e.is0(y.py))return;throw new Error("bad point: ZERO")}let{x:a,y:p}=y.toAffine();if(!e.isValid(a)||!e.isValid(p))throw new Error("bad point: x or y not FE");let x=e.sqr(p),B=c(a);if(!e.eql(x,B))throw new Error("bad point: equation left != right");if(!y.isTorsionFree())throw new Error("bad point: not in prime-order subgroup");return!0});class l{constructor(a,p,x){if(this.px=a,this.py=p,this.pz=x,a==null||!e.isValid(a))throw new Error("x required");if(p==null||!e.isValid(p))throw new Error("y required");if(x==null||!e.isValid(x))throw new Error("z required");Object.freeze(this)}static fromAffine(a){let{x:p,y:x}=a||{};if(!a||!e.isValid(p)||!e.isValid(x))throw new Error("invalid affine point");if(a instanceof l)throw new Error("projective point not allowed");let B=T=>e.eql(T,e.ZERO);return B(p)&&B(x)?l.ZERO:new l(p,x,e.ONE)}get x(){return this.toAffine().x}get y(){return this.toAffine().y}static normalizeZ(a){let p=e.invertBatch(a.map(x=>x.pz));return a.map((x,B)=>x.toAffine(p[B])).map(l.fromAffine)}static fromHex(a){let p=l.fromAffine(i(H("pointHex",a)));return p.assertValidity(),p}static fromPrivateKey(a){return l.BASE.multiply(s(a))}static msm(a,p){return Ze(l,r,a,p)}_setWindowSize(a){O.setWindowSize(this,a)}assertValidity(){h(this)}hasEvenY(){let{y:a}=this.toAffine();if(e.isOdd)return!e.isOdd(a);throw new Error("Field doesn't support isOdd")}equals(a){u(a);let{px:p,py:x,pz:B}=this,{px:T,py:L,pz:I}=a,E=e.eql(e.mul(p,I),e.mul(T,B)),A=e.eql(e.mul(x,I),e.mul(L,B));return E&&A}negate(){return new l(this.px,e.neg(this.py),this.pz)}double(){let{a,b:p}=n,x=e.mul(p,je),{px:B,py:T,pz:L}=this,I=e.ZERO,E=e.ZERO,A=e.ZERO,v=e.mul(B,B),Z=e.mul(T,T),U=e.mul(L,L),N=e.mul(B,T);return N=e.add(N,N),A=e.mul(B,L),A=e.add(A,A),I=e.mul(a,A),E=e.mul(x,U),E=e.add(I,E),I=e.sub(Z,E),E=e.add(Z,E),E=e.mul(I,E),I=e.mul(N,I),A=e.mul(x,A),U=e.mul(a,U),N=e.sub(v,U),N=e.mul(a,N),N=e.add(N,A),A=e.add(v,v),v=e.add(A,v),v=e.add(v,U),v=e.mul(v,N),E=e.add(E,v),U=e.mul(T,L),U=e.add(U,U),v=e.mul(U,N),I=e.sub(I,v),A=e.mul(U,Z),A=e.add(A,A),A=e.add(A,A),new l(I,E,A)}add(a){u(a);let{px:p,py:x,pz:B}=this,{px:T,py:L,pz:I}=a,E=e.ZERO,A=e.ZERO,v=e.ZERO,Z=n.a,U=e.mul(n.b,je),N=e.mul(p,T),P=e.mul(x,L),d=e.mul(B,I),w=e.add(p,x),m=e.add(T,L);w=e.mul(w,m),m=e.add(N,P),w=e.sub(w,m),m=e.add(p,B);let S=e.add(T,I);return m=e.mul(m,S),S=e.add(N,d),m=e.sub(m,S),S=e.add(x,B),E=e.add(L,I),S=e.mul(S,E),E=e.add(P,d),S=e.sub(S,E),v=e.mul(Z,m),E=e.mul(U,d),v=e.add(E,v),E=e.sub(P,v),v=e.add(P,v),A=e.mul(E,v),P=e.add(N,N),P=e.add(P,N),d=e.mul(Z,d),m=e.mul(U,m),P=e.add(P,d),d=e.sub(N,d),d=e.mul(Z,d),m=e.add(m,d),N=e.mul(P,m),A=e.add(A,N),N=e.mul(S,m),E=e.mul(w,E),E=e.sub(E,N),N=e.mul(w,P),v=e.mul(S,v),v=e.add(v,N),new l(E,A,v)}subtract(a){return this.add(a.negate())}is0(){return this.equals(l.ZERO)}wNAF(a){return O.wNAFCached(this,a,l.normalizeZ)}multiplyUnsafe(a){let{endo:p,n:x}=n;X("scalar",a,tt,x);let B=l.ZERO;if(a===tt)return B;if(this.is0()||a===V)return this;if(!p||O.hasPrecomputes(this))return O.wNAFCachedUnsafe(this,a,l.normalizeZ);let{k1neg:T,k1:L,k2neg:I,k2:E}=p.splitScalar(a),A=B,v=B,Z=this;for(;L>tt||E>tt;)L&V&&(A=A.add(Z)),E&V&&(v=v.add(Z)),Z=Z.double(),L>>=V,E>>=V;return T&&(A=A.negate()),I&&(v=v.negate()),v=new l(e.mul(v.px,p.beta),v.py,v.pz),A.add(v)}multiply(a){let{endo:p,n:x}=n;X("scalar",a,V,x);let B,T;if(p){let{k1neg:L,k1:I,k2neg:E,k2:A}=p.splitScalar(a),{p:v,f:Z}=this.wNAF(I),{p:U,f:N}=this.wNAF(A);v=O.constTimeNegate(L,v),U=O.constTimeNegate(E,U),U=new l(e.mul(U.px,p.beta),U.py,U.pz),B=v.add(U),T=Z.add(N)}else{let{p:L,f:I}=this.wNAF(a);B=L,T=I}return l.normalizeZ([B,T])[0]}multiplyAndAddUnsafe(a,p,x){let B=l.BASE,T=(I,E)=>E===tt||E===V||!I.equals(B)?I.multiplyUnsafe(E):I.multiply(E),L=T(this,p).add(T(a,x));return L.is0()?void 0:L}toAffine(a){return g(this,a)}isTorsionFree(){let{h:a,isTorsionFree:p}=n;if(a===V)return!0;if(p)return p(l,this);throw new Error("isTorsionFree() has not been declared for the elliptic curve")}clearCofactor(){let{h:a,clearCofactor:p}=n;return a===V?this:p?p(l,this):this.multiplyUnsafe(n.h)}toRawBytes(a=!0){return ut("isCompressed",a),this.assertValidity(),o(l,this,a)}toHex(a=!0){return ut("isCompressed",a),lt(this.toRawBytes(a))}}l.BASE=new l(n.Gx,n.Gy,e.ONE),l.ZERO=new l(e.ZERO,e.ONE,e.ZERO);let b=n.nBitLength,O=Ve(l,n.endo?Math.ceil(b/2):b);return{CURVE:n,ProjectivePoint:l,normPrivateKeyToScalar:s,weierstrassEquation:c,isWithinCurveOrder:f}}function Un(t){let n=le(t);return st(n,{hash:"hash",hmac:"function",randomBytes:"function"},{bits2int:"function",bits2int_modN:"function",lowS:"boolean"}),Object.freeze({lowS:!0,...n})}function ze(t){let n=Un(t),{Fp:e,n:r}=n,o=e.BYTES+1,i=2*e.BYTES+1;function c(d){return k(d,r)}function f(d){return Mt(d,r)}let{ProjectivePoint:s,normPrivateKeyToScalar:u,weierstrassEquation:g,isWithinCurveOrder:h}=Nn({...n,toBytes(d,w,m){let S=w.toAffine(),q=e.toBytes(S.x),_=$;return ut("isCompressed",m),m?_(Uint8Array.from([w.hasEvenY()?2:3]),q):_(Uint8Array.from([4]),q,e.toBytes(S.y))},fromBytes(d){let w=d.length,m=d[0],S=d.subarray(1);if(w===o&&(m===2||m===3)){let q=D(S);if(!it(q,V,e.ORDER))throw new Error("Point is not on curve");let _=g(q),j;try{j=e.sqrt(_)}catch(Y){let z=Y instanceof Error?": "+Y.message:"";throw new Error("Point is not on curve"+z)}let M=(j&V)===V;return(m&1)===1!==M&&(j=e.neg(j)),{x:q,y:j}}else if(w===i&&m===4){let q=e.fromBytes(S.subarray(0,e.BYTES)),_=e.fromBytes(S.subarray(e.BYTES,2*e.BYTES));return{x:q,y:_}}else{let q=o,_=i;throw new Error("invalid Point, expected length of "+q+", or uncompressed "+_+", got "+w)}}}),l=d=>lt(W(d,n.nByteLength));function b(d){let w=r>>V;return d>w}function O(d){return b(d)?c(-d):d}let y=(d,w,m)=>D(d.slice(w,m));class a{constructor(w,m,S){this.r=w,this.s=m,this.recovery=S,this.assertValidity()}static fromCompact(w){let m=n.nByteLength;return w=H("compactSignature",w,m*2),new a(y(w,0,m),y(w,m,2*m))}static fromDER(w){let{r:m,s:S}=F.toSig(H("DER",w));return new a(m,S)}assertValidity(){X("r",this.r,V,r),X("s",this.s,V,r)}addRecoveryBit(w){return new a(this.r,this.s,w)}recoverPublicKey(w){let{r:m,s:S,recovery:q}=this,_=I(H("msgHash",w));if(q==null||![0,1,2,3].includes(q))throw new Error("recovery id invalid");let j=q===2||q===3?m+n.n:m;if(j>=e.ORDER)throw new Error("recovery id 2 or 3 invalid");let M=(q&1)===0?"02":"03",Q=s.fromHex(M+l(j)),Y=f(j),z=c(-_*Y),pt=c(S*Y),et=s.BASE.multiplyAndAddUnsafe(Q,z,pt);if(!et)throw new Error("point at infinify");return et.assertValidity(),et}hasHighS(){return b(this.s)}normalizeS(){return this.hasHighS()?new a(this.r,c(-this.s),this.recovery):this}toDERRawBytes(){return ht(this.toDERHex())}toDERHex(){return F.hexFromSig({r:this.r,s:this.s})}toCompactRawBytes(){return ht(this.toCompactHex())}toCompactHex(){return l(this.r)+l(this.s)}}let p={isValidPrivateKey(d){try{return u(d),!0}catch{return!1}},normPrivateKeyToScalar:u,randomPrivateKey:()=>{let d=se(n.n);return _e(n.randomBytes(d),n.n)},precompute(d=8,w=s.BASE){return w._setWindowSize(d),w.multiply(BigInt(3)),w}};function x(d,w=!0){return s.fromPrivateKey(d).toRawBytes(w)}function B(d){let w=ot(d),m=typeof d=="string",S=(w||m)&&d.length;return w?S===o||S===i:m?S===2*o||S===2*i:d instanceof s}function T(d,w,m=!0){if(B(d))throw new Error("first arg must be private key");if(!B(w))throw new Error("second arg must be public key");return s.fromHex(w).multiply(u(d)).toRawBytes(m)}let L=n.bits2int||function(d){if(d.length>8192)throw new Error("input is too large");let w=D(d),m=d.length*8-n.nBitLength;return m>0?w>>BigInt(m):w},I=n.bits2int_modN||function(d){return c(L(d))},E=It(n.nBitLength);function A(d){return X("num < 2^"+n.nBitLength,d,tt,E),W(d,n.nByteLength)}function v(d,w,m=Z){if(["recovered","canonical"].some(ct=>ct in m))throw new Error("sign() legacy options not supported");let{hash:S,randomBytes:q}=n,{lowS:_,prehash:j,extraEntropy:M}=m;_==null&&(_=!0),d=H("msgHash",d),Me(m),j&&(d=H("prehashed msgHash",S(d)));let Q=I(d),Y=u(w),z=[A(Y),A(Q)];if(M!=null&&M!==!1){let ct=M===!0?q(e.BYTES):M;z.push(H("extraEntropy",ct))}let pt=$(...z),et=Q;function Yt(ct){let wt=L(ct);if(!h(wt))return;let Gt=f(wt),vt=s.BASE.multiply(wt).toAffine(),ft=c(vt.x);if(ft===tt)return;let St=c(Gt*c(et+ft*Y));if(St===tt)return;let mt=(vt.x===ft?0:2)|Number(vt.y&V),xe=St;return _&&b(St)&&(xe=O(St),mt^=1),new a(ft,xe,mt)}return{seed:pt,k2sig:Yt}}let Z={lowS:n.lowS,prehash:!1},U={lowS:n.lowS,prehash:!1};function N(d,w,m=Z){let{seed:S,k2sig:q}=v(d,w,m),_=n;return ee(_.hash.outputLen,_.nByteLength,_.hmac)(S,q)}s.BASE._setWindowSize(8);function P(d,w,m,S=U){let q=d;w=H("msgHash",w),m=H("publicKey",m);let{lowS:_,prehash:j,format:M}=S;if(Me(S),"strict"in S)throw new Error("options.strict was renamed to lowS");if(M!==void 0&&M!=="compact"&&M!=="der")throw new Error("format must be compact or der");let Q=typeof q=="string"||ot(q),Y=!Q&&!M&&typeof q=="object"&&q!==null&&typeof q.r=="bigint"&&typeof q.s=="bigint";if(!Q&&!Y)throw new Error("invalid signature, expected Uint8Array, hex string or Signature instance");let z,pt;try{if(Y&&(z=new a(q.r,q.s)),Q){try{M!=="compact"&&(z=a.fromDER(q))}catch(mt){if(!(mt instanceof F.Err))throw mt}!z&&M!=="der"&&(z=a.fromCompact(q))}pt=s.fromHex(m)}catch{return!1}if(!z||_&&z.hasHighS())return!1;j&&(w=n.hash(w));let{r:et,s:Yt}=z,ct=I(w),wt=f(Yt),Gt=c(ct*wt),vt=c(et*wt),ft=s.BASE.multiplyAndAddUnsafe(pt,Gt,vt)?.toAffine();return ft?c(ft.x)===et:!1}return{CURVE:n,getPublicKey:x,getSharedSecret:T,sign:N,verify:P,ProjectivePoint:s,Signature:a,utils:p}}function Rn(t){return{hash:t,hmac:(n,...e)=>Qt(t,n,Ae(...e)),randomBytes:Nt}}function Pe(t,n){let e=r=>ze({...t,...Rn(r)});return{...e(n),create:e}}var qt=BigInt("0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffefffffc2f"),Pt=BigInt("0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141"),Ot=BigInt(1),Kt=BigInt(2),Ke=(t,n)=>(t+n/Kt)/n;function Ye(t){let n=qt,e=BigInt(3),r=BigInt(6),o=BigInt(11),i=BigInt(22),c=BigInt(23),f=BigInt(44),s=BigInt(88),u=t*t*t%n,g=u*u*t%n,h=K(g,e,n)*g%n,l=K(h,e,n)*g%n,b=K(l,Kt,n)*u%n,O=K(b,o,n)*b%n,y=K(O,i,n)*O%n,a=K(y,f,n)*y%n,p=K(a,s,n)*a%n,x=K(p,f,n)*y%n,B=K(x,e,n)*g%n,T=K(B,c,n)*O%n,L=K(T,r,n)*u%n,I=K(L,Kt,n);if(!ge.eql(ge.sqr(I),t))throw new Error("Cannot find square root");return I}var ge=jt(qt,void 0,void 0,{sqrt:Ye}),me=Pe({a:BigInt(0),b:BigInt(7),Fp:ge,n:Pt,Gx:BigInt("55066263022277343669578718895168534326250603453777594175500187360389116729240"),Gy:BigInt("32670510020758816978083085130507043184471273380659243275938904335757337482424"),h:BigInt(1),lowS:!0,endo:{beta:BigInt("0x7ae96a2b657c07106e64479eac3434e99cf0497512f58995c1396c28719501ee"),splitScalar:t=>{let n=Pt,e=BigInt("0x3086d221a7d46bcde86c90e49284eb15"),r=-Ot*BigInt("0xe4437ed6010e88286f547fa90abfe4c3"),o=BigInt("0x114ca50f7a8e2f3f657c1108d9d44cfd8"),i=e,c=BigInt("0x100000000000000000000000000000000"),f=Ke(i*t,n),s=Ke(-r*t,n),u=k(t-f*e-s*o,n),g=k(-f*r-s*i,n),h=u>c,l=g>c;if(h&&(u=n-u),l&&(g=n-g),u>c||g>c)throw new Error("splitScalar: Endomorphism failed, k="+t);return{k1neg:h,k1:u,k2neg:l,k2:g}}}},Rt),Ge=BigInt(0),De={};function Dt(t,...n){let e=De[t];if(e===void 0){let r=Rt(Uint8Array.from(t,o=>o.charCodeAt(0)));e=$(r,r),De[t]=e}return Rt($(e,...n))}var be=t=>t.toRawBytes(!0).slice(1),pe=t=>W(t,32),he=t=>k(t,qt),Tt=t=>k(t,Pt),ye=me.ProjectivePoint,_n=(t,n,e)=>ye.BASE.multiplyAndAddUnsafe(t,n,e);function we(t){let n=me.utils.normPrivateKeyToScalar(t),e=ye.fromPrivateKey(n);return{scalar:e.hasEvenY()?n:Tt(-n),bytes:be(e)}}function We(t){X("x",t,Ot,qt);let n=he(t*t),e=he(n*t+BigInt(7)),r=Ye(e);r%Kt!==Ge&&(r=he(-r));let o=new ye(t,r,Ot);return o.assertValidity(),o}var Et=D;function Xe(...t){return Tt(Et(Dt("BIP0340/challenge",...t)))}function Hn(t){return we(t).bytes}function kn(t,n,e=Nt(32)){let r=H("message",t),{bytes:o,scalar:i}=we(n),c=H("auxRand",e,32),f=pe(i^Et(Dt("BIP0340/aux",c))),s=Dt("BIP0340/nonce",f,o,r),u=Tt(Et(s));if(u===Ge)throw new Error("sign failed: k is zero");let{bytes:g,scalar:h}=we(u),l=Xe(g,o,r),b=new Uint8Array(64);if(b.set(g,0),b.set(pe(Tt(h+l*i)),32),!Qe(b,r,o))throw new Error("sign: Invalid signature produced");return b}function Qe(t,n,e){let r=H("signature",t,64),o=H("message",n),i=H("publicKey",e,32);try{let c=We(Et(i)),f=Et(r.subarray(0,32));if(!it(f,Ot,qt))return!1;let s=Et(r.subarray(32,64));if(!it(s,Ot,Pt))return!1;let u=Xe(pe(f),be(c),o),g=_n(c,s,Tt(-u));return!(!g||!g.hasEvenY()||g.toAffine().x!==f)}catch{return!1}}var Je={getPublicKey:Hn,sign:kn,verify:Qe,utils:{randomPrivateKey:me.utils.randomPrivateKey,lift_x:We,pointToBytes:be,numberToBytesBE:W,bytesToNumberBE:D,taggedHash:Dt,mod:k}};return nn(Cn);})();
+/*! Bundled license information:
+
+@noble/hashes/esm/utils.js:
+  (*! noble-hashes - MIT License (c) 2022 Paul Miller (paulmillr.com) *)
+
+@noble/curves/esm/abstract/utils.js:
+@noble/curves/esm/abstract/modular.js:
+@noble/curves/esm/abstract/curve.js:
+@noble/curves/esm/abstract/weierstrass.js:
+@noble/curves/esm/_shortw_utils.js:
+@noble/curves/esm/secp256k1.js:
+  (*! noble-curves - MIT License (c) 2022 Paul Miller (paulmillr.com) *)
+*/
+</script>
+<script>
+(() => {
+'use strict';
+const { schnorr } = Noble;
+
+// Servidores públicos gratuitos (rede Nostr). Testados em 18/12/2026: todos aceitam texto e foto pequena.
+const RELAYS = ['wss://relay.damus.io', 'wss://relay.primal.net', 'wss://nos.lol', 'wss://offchain.pub', 'wss://relay.nostr.net', 'wss://relay.snort.social'];
+const K = 30078, KE = 20078, MAX_IMG = 42000;
+const CORES = ['#e5484d', '#f76b15', '#d9a300', '#46a758', '#12a594', '#0090ff', '#6e56cf', '#d6409f', '#7c8794', '#a18072'];
+const te = new TextEncoder(), td = new TextDecoder();
+
+// ---------- utilidades ----------
+const hex = (u) => Array.from(u, (b) => b.toString(16).padStart(2, '0')).join('');
+const sha = async (s) => new Uint8Array(await crypto.subtle.digest('SHA-256', typeof s === 'string' ? te.encode(s) : s));
+const rid = (n) => { let s = ''; for (const b of crypto.getRandomValues(new Uint8Array(n))) s += 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]; return s; };
+const b64 = (u) => { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+const unb64 = (s) => { const b = atob(s); const u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+const $ = (s, r) => (r || document).querySelector(s);
+
+function el(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  if (props) for (const [k, v] of Object.entries(props)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') e.className = v;
+    else if (k === 'text') e.textContent = v;
+    else if (k === 'style') e.style.cssText = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k in e) e[k] = v;
+    else e.setAttribute(k, v);
+  }
+  for (const k of kids.flat(3)) { if (k == null || k === false) continue; e.append(k.nodeType ? k : document.createTextNode(String(k))); }
+  return e;
+}
+const ICO = {
+  send: 'M3 20l18-8L3 4v6l11 2-11 2z', back: 'M15 5l-7 7 7 7', plus: 'M12 5v14M5 12h14', people: 'M8 11a3 3 0 100-6 3 3 0 000 6zm8 0a3 3 0 100-6 3 3 0 000 6zM2 19c0-3 3-5 6-5s6 2 6 5M14 14c3 0 8 1 8 5',
+  more: 'M12 6h.01M12 12h.01M12 18h.01', clip: 'M4 16l4-5 4 4 3-3 5 6H4zM4 5h16v14H4z', x: 'M6 6l12 12M18 6L6 18', down: 'M6 9l6 6 6-6', link: 'M10 14a4 4 0 005.6 0l3-3a4 4 0 00-5.6-5.6l-1 1M14 10a4 4 0 00-5.6 0l-3 3a4 4 0 005.6 5.6l1-1',
+  cam: 'M4 8h3l2-2h6l2 2h3v11H4zM12 17a3.5 3.5 0 100-7 3.5 3.5 0 000 7z',
+};
+function ico(n, fill) {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'ico');
+  const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  p.setAttribute('d', ICO[n]);
+  if (fill) p.setAttribute('fill', 'currentColor'); else { p.setAttribute('fill', 'none'); p.setAttribute('stroke', 'currentColor'); p.setAttribute('stroke-width', '2'); p.setAttribute('stroke-linecap', 'round'); p.setAttribute('stroke-linejoin', 'round'); }
+  s.append(p); return s;
+}
+const fill = (no, ...kids) => { no.replaceChildren(...kids.flat(3).filter((k) => k != null && k !== false)); return no; };
+const iconBtn = (n, title, fn, extra) => el('button', { class: 'iconbtn' + (extra ? ' ' + extra : ''), title, 'aria-label': title, onclick: fn }, ico(n, n === 'send'));
+const iniciais = (n) => { const p = String(n || '?').trim().split(/\s+/); return ((p[0] || '?')[0] + (p.length > 1 ? p[p.length - 1][0] : '')).toUpperCase(); };
+const imgOk = (s) => typeof s === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s);
+function avatar(p, size) {
+  const e = el('span', { class: 'av', style: `--s:${size || 44}px;background:${(p && /^#[0-9a-f]{6}$/i.test(p.color || '')) ? p.color : '#56616e'}` });
+  if (p && imgOk(p.avatar)) e.append(el('img', { src: p.avatar, alt: '' })); else e.textContent = iniciais(p && p.name);
+  return e;
+}
+function toast(t) { const e = el('div', { class: 'toast', text: t }); document.body.append(e); setTimeout(() => e.remove(), 2200); }
+async function copiar(t) {
+  try { await navigator.clipboard.writeText(t); } catch { const a = el('textarea', { value: t, style: 'position:fixed;opacity:0' }); document.body.append(a); a.select(); try { document.execCommand('copy'); } catch {} a.remove(); }
+  toast('Copiado');
+}
+const hora = (ts) => new Date(ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+function dia(ts) {
+  const d = new Date(ts), h = new Date(); const z = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const dif = Math.round((z(h) - z(d)) / 864e5);
+  if (dif === 0) return 'Hoje'; if (dif === 1) return 'Ontem';
+  return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+}
+
+// ---------- criptografia ----------
+const kc = new Map();
+function keysFrom(label) {
+  if (!kc.has(label)) kc.set(label, (async () => {
+    const seed = hex(await sha('pombo1|' + label));
+    const sk = await sha('sk|' + seed);
+    const aes = await crypto.subtle.importKey('raw', await sha('aes|' + seed), 'AES-GCM', false, ['encrypt', 'decrypt']);
+    return { sk, pub: hex(schnorr.getPublicKey(sk)), aes };
+  })());
+  return kc.get(label);
+}
+async function seal(aes, head, bin) {
+  const h = te.encode(JSON.stringify(head));
+  const body = new Uint8Array(4 + h.length + (bin ? bin.length : 0));
+  new DataView(body.buffer).setUint32(0, h.length); body.set(h, 4); if (bin) body.set(bin, 4 + h.length);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aes, body));
+  const out = new Uint8Array(12 + ct.length); out.set(iv); out.set(ct, 12);
+  return b64(out);
+}
+async function unseal(aes, content) {
+  const r = unb64(content);
+  const pt = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: r.subarray(0, 12) }, aes, r.subarray(12)));
+  const n = new DataView(pt.buffer, pt.byteOffset).getUint32(0);
+  return { head: JSON.parse(td.decode(pt.subarray(4, 4 + n))), bin: pt.length > 4 + n ? pt.slice(4 + n) : null };
+}
+
+// ---------- estado ----------
+const S = {
+  mode: null, room: '', scope: '', code: '', gm: null, me: null, card: null, selfP: null,
+  profiles: new Map(), chats: new Map(), msgs: new Map(), status: new Map(), evMsg: new Map(), sent: new Set(),
+  typing: new Map(), speak: new Map(), persona: null, open: null, reply: null, busca: '', ready: false, t0: Date.now(),
+  mv: new Map(), pv: 0, pendSelf: new Map(), more: new Set(),
+};
+const authors = new Map(), orphans = new Map(), raw = new Map(), ver = new Map(), lastCA = new Map(), seenIds = new Set();
+const perfil = (id) => S.profiles.get(id) || { id, name: 'Desconhecido', color: '#56616e' };
+const nome = (id) => perfil(id).name;
+const bump = (chatId) => S.mv.set(chatId, (S.mv.get(chatId) || 0) + 1);
+const chatsVivos = () => [...S.chats.values()].filter((c) => !c.deleted && !c.removed && Array.isArray(c.members));
+const perfisVivos = () => [...S.profiles.values()].filter((p) => !p.deleted).sort((a, b) => (a.player ? 1 : 0) - (b.player ? 1 : 0) || a.name.localeCompare(b.name));
+const charKeys = (p) => keysFrom(`char|${S.room}|${p.id}|${p.secret}`);
+const chatKeys = (c) => keysFrom(`chat|${c.secret}`);
+function ls(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem(`pombo:${S.scope}:${k}`) || 'null'); localStorage.setItem(`pombo:${S.scope}:${k}`, JSON.stringify(v)); } catch { return null; } }
+
+// ---------- cache local ----------
+const cache = {
+  db: null,
+  async init() { try { this.db = await new Promise((res, rej) => { const q = indexedDB.open('pombo', 1); q.onupgradeneeded = () => q.result.createObjectStore('ev'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); } catch { this.db = null; } },
+  put(key, ev) { if (!this.db) return; try { this.db.transaction('ev', 'readwrite').objectStore('ev').put(ev, S.scope + '|' + key); } catch {} },
+  all() { if (!this.db) return Promise.resolve([]); return new Promise((res) => { try { const q = this.db.transaction('ev').objectStore('ev').getAll(IDBKeyRange.bound(S.scope + '|', S.scope + '|\uffff')); q.onsuccess = () => res(q.result || []); q.onerror = () => res([]); } catch { res([]); } }); },
+};
+
+// ---------- rede ----------
+const tx = (r, m) => { try { if (r.ws && r.ws.readyState === 1) r.ws.send(m); } catch {} };
+const pool = {
+  rs: RELAYS.map((url, i) => ({ url, i, ws: null, ok: false, wait: 1000, q: [], eose: new Set(), timer: 0, ht: 0 })),
+  subs: new Map(), seen: new Map(), acks: new Map(),
+  start() { this.rs.forEach((r) => this.abrir(r)); },
+  mark(id, i) { let s = this.seen.get(id); if (!s) this.seen.set(id, s = new Set()); s.add(i); },
+  abrir(r) {
+    clearTimeout(r.timer);
+    if (r.ws) { const v = r.ws; r.ws = null; r.ok = false; try { v.close(); } catch {} }
+    let ws; try { ws = new WebSocket(r.url); } catch { return this.retry(r); }
+    r.ws = ws;
+    ws.onopen = () => { if (r.ws !== ws) { try { ws.close(); } catch {} return; } r.ok = true; r.wait = 1000; r.eose.clear(); for (const [id, s] of this.subs) tx(r, JSON.stringify(['REQ', id, ...s.f])); for (const m of r.q.splice(0)) tx(r, m); onNet(); };
+    ws.onmessage = (m) => {
+      let d; try { d = JSON.parse(m.data); } catch { return; }
+      if (d[0] === 'EVENT' && d[2] && d[2].id) { this.mark(d[2].id, r.i); ingest(d[2]); }
+      else if (d[0] === 'EOSE') { r.eose.add(d[1]); onEose(r, d[1]); }
+      else if (d[0] === 'OK' && d[2]) { this.mark(d[1], r.i); const a = this.acks.get(d[1]); if (a) { clearTimeout(a.t); this.acks.delete(d[1]); a.res(true); } onAck(d[1]); }
+    };
+    ws.onclose = () => { if (r.ws !== ws) return; r.ok = false; r.ws = null; onNet(); this.retry(r); };
+    ws.onerror = () => { try { ws.close(); } catch {} };
+  },
+  retry(r) { clearTimeout(r.timer); r.timer = setTimeout(() => this.abrir(r), r.wait); r.wait = Math.min(r.wait * 2, 30000); },
+  acordar() { for (const r of this.rs) if (!r.ok && !(r.ws && r.ws.readyState === 0)) { r.wait = 1000; this.abrir(r); } },
+  sub(id, f) {
+    const key = JSON.stringify(f); const old = this.subs.get(id);
+    if (!f) { if (!old) return; this.subs.delete(id); for (const r of this.rs) if (r.ok) tx(r, JSON.stringify(['CLOSE', id])); return; }
+    if (old && old.key === key) return;
+    this.subs.set(id, { f, key });
+    for (const r of this.rs) if (r.ok) { r.eose.delete(id); tx(r, JSON.stringify(['REQ', id, ...f])); }
+  },
+  enviar(ev, fila) { const m = JSON.stringify(['EVENT', ev]); for (const r of this.rs) { if (r.ok) tx(r, m); else if (fila && r.q.length < 300) r.q.push(m); } },
+  publish(ev) { this.enviar(ev, true); return new Promise((res) => { const t = setTimeout(() => { this.acks.delete(ev.id); res(false); }, 10000); this.acks.set(ev.id, { res, t }); }); },
+  vivos() { return this.rs.filter((r) => r.ok).length; },
+};
+// Reenvia a um servidor o que ele não tem (mantém todos com a mesma cópia)
+function curar(r) {
+  if (!r.ok) return; let n = 0;
+  for (const ev of raw.values()) {
+    if (n >= 40) break;
+    const a = authors.get(ev.pubkey); if (!a || !r.eose.has(a.sub)) continue;
+    const s = pool.seen.get(ev.id); if (s && s.has(r.i)) continue;
+    tx(r, JSON.stringify(['EVENT', ev])); pool.mark(ev.id, r.i); n++;
+  }
+}
+function onEose(r, id) {
+  if (id === 'meta' && !S.ready) { S.ready = true; if (S.mode === 'gm') setTimeout(syncOut, 6000); dirty(); }
+  clearTimeout(r.ht); r.ht = setTimeout(() => curar(r), 4000);
+}
+function onAck(evId) { const m = S.evMsg.get(evId); if (m && S.status.has(m.id)) { S.status.delete(m.id); bump(m.chat); dirty(); } }
+let netT = 0;
+function onNet() { clearTimeout(netT); netT = setTimeout(() => { const n = pool.vivos(); const b = $('.net'); if (b) b.hidden = n > 0; const d = $('.dot'); if (d) { d.dataset.n = n >= 2 ? 'ok' : n === 1 ? 'meio' : 'off'; d.title = `${n} de ${RELAYS.length} servidores conectados`; } }, 600); }
+
+function registrar(pub, info) {
+  if (authors.has(pub)) return; authors.set(pub, info); resub();
+  const o = orphans.get(pub); if (o) { orphans.delete(pub); for (const ev of o.values()) ingest(ev); }
+}
+let resubT = 0;
+function resub() {
+  clearTimeout(resubT);
+  resubT = setTimeout(() => {
+    const meta = [], msgs = [];
+    for (const [pub, a] of authors) (a.type === 'chat' ? msgs : meta).push(pub);
+    pool.sub('meta', meta.length ? [{ kinds: [K], authors: meta }] : null);
+    pool.sub('msgs', msgs.length ? [{ kinds: [K], authors: msgs, limit: 1000 }, { kinds: [KE], authors: msgs, since: Math.floor(Date.now() / 1000) }] : null);
+  }, 60);
+}
+
+async function makeEvent(keys, kind, d, head, bin) {
+  const tags = kind === K ? [['d', d]] : [];
+  const content = await seal(keys.aes, { ...head, d }, bin);
+  const key = keys.pub + ':' + d;
+  const created_at = Math.max(Math.floor(Date.now() / 1000), (lastCA.get(key) || 0) + 1);
+  const id = hex(await sha(JSON.stringify([0, keys.pub, created_at, kind, tags, content])));
+  return { id, pubkey: keys.pub, created_at, kind, tags, content, sig: hex(schnorr.sign(id, keys.sk)) };
+}
+async function put(keys, d, head, bin, ts) {
+  const ev = await makeEvent(keys, K, d, { ...head, ts: ts || Date.now() }, bin);
+  await ingest(ev);
+  return { ev, ack: pool.publish(ev) };
+}
+
+async function ingest(ev) {
+  if (!ev || typeof ev.content !== 'string' || !Array.isArray(ev.tags) || (ev.kind !== K && ev.kind !== KE)) return;
+  if (seenIds.has(ev.id)) return;
+  const a = authors.get(ev.pubkey);
+  if (!a) { let o = orphans.get(ev.pubkey); if (!o) orphans.set(ev.pubkey, o = new Map()); if (o.size < 5000) o.set(ev.id, ev); return; }
+  seenIds.add(ev.id);
+  let r; try { r = await unseal(a.keys.aes, ev.content); } catch { return; }
+  const h = r.head; if (!h || typeof h !== 'object') return;
+  if (ev.kind === KE) { if (a.type === 'chat') onTyping(a.id, h); return; }
+  const d = (ev.tags.find((t) => t[0] === 'd') || [])[1] || '';
+  if (h.d !== d) return;
+  const key = ev.pubkey + ':' + d, ts = +h.ts || ev.created_at * 1000;
+  lastCA.set(key, Math.max(lastCA.get(key) || 0, ev.created_at));
+  if ((ver.get(key) || 0) >= ts) return;
+  ver.set(key, ts); raw.set(key, ev); cache.put(key, ev);
+  aplicar(a, d, h, r.bin, ev);
+}
+
+function aplicar(a, d, h, bin, ev) {
+  if (a.type === 'gm') {
+    if (S.mode !== 'gm') return;
+    if (d.startsWith('prof:') && h.id) setProfile(h); else if (d.startsWith('chat:') && h.id) setChat(h);
+  } else if (a.type === 'char') {
+    if (S.mode === 'gm') { if (d === 'self') mergeSelf(a.id, h); }
+    else if (d === 'card') { S.card = h; refreshMe(); }
+    else if (d === 'self') { S.selfP = h; refreshMe(); }
+    else if (d.startsWith('p:') && h.id && h.id !== S.me.id) { S.profiles.set(h.id, h); S.pv++; }
+    else if (d.startsWith('in:') && h.id) setChat(h);
+  } else if (a.type === 'chat' && d.startsWith('m:') && h.id) setMsg(a.id, h, bin, ev);
+  dirty();
+}
+function setProfile(h) {
+  S.profiles.set(h.id, h); S.pv++;
+  if (h.player && h.secret && !h.deleted) charKeys(h).then((k) => registrar(k.pub, { type: 'char', id: h.id, keys: k, sub: 'meta' }));
+  const ps = S.pendSelf.get(h.id); if (ps) { S.pendSelf.delete(h.id); mergeSelf(h.id, ps); }
+}
+function setChat(h) {
+  S.chats.set(h.id, h); S.pv++;
+  if (!h.deleted && !h.removed && h.secret) chatKeys(h).then((k) => registrar(k.pub, { type: 'chat', id: h.id, keys: k, sub: 'msgs' }));
+  else if (S.open === h.id) fecharChat();
+}
+function refreshMe() {
+  if (!S.card) return;
+  const m = { ...S.card };
+  if (S.selfP && S.selfP.ts > S.card.ts) { m.about = S.selfP.about; m.avatar = S.selfP.avatar; }
+  S.profiles.set(S.me.id, m); S.pv++;
+}
+function mergeSelf(id, h) {
+  const p = S.profiles.get(id); if (!p) { S.pendSelf.set(id, h); return; }
+  if (!(h.ts > p.ts)) return;
+  const n = { ...p, about: String(h.about || '').slice(0, 140), avatar: imgOk(h.avatar) ? h.avatar : '', ts: h.ts };
+  delete n.d;
+  put(S.gm.keys, 'prof:' + id, n, null, h.ts).then(syncOut);
+}
+function setMsg(chatId, h, bin, ev) {
+  let m = S.msgs.get(chatId); if (!m) S.msgs.set(chatId, m = new Map());
+  const old = m.get(h.id); if (old && old.url) URL.revokeObjectURL(old.url);
+  const msg = { id: h.id, from: h.from, text: h.del ? '' : String(h.text || ''), ts: +h.ts0 || +h.ts, del: !!h.del, reply: h.del ? null : h.reply || null, url: null, ca: ev.created_at };
+  if (bin && !h.del) msg.url = URL.createObjectURL(new Blob([bin], { type: 'image/jpeg' }));
+  m.set(h.id, msg); bump(chatId);
+  const t = S.typing.get(chatId); if (t && t.from === h.from) S.typing.delete(chatId);
+  if (!old && !h.del && !meuEnvio(msg) && msg.ts > Date.now() - 20000 && Date.now() - S.t0 > 3000 && (S.open !== chatId || document.hidden)) bip();
+}
+const meuEnvio = (m) => S.sent.has(m.id) || (S.mode === 'gm' ? !perfil(m.from).player : m.from === S.me.id);
+function onTyping(chatId, h) {
+  if (!h.from || (S.mode === 'gm' ? !perfil(h.from).player : h.from === S.me.id)) return;
+  S.typing.set(chatId, { from: h.from, until: Date.now() + 5000 }); dirty(); setTimeout(dirty, 5200);
+}
+let actx = null;
+function bip() {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = actx.createOscillator(), g = actx.createGain(); o.connect(g); g.connect(actx.destination);
+    o.frequency.value = 880; g.gain.setValueAtTime(0.0001, actx.currentTime); g.gain.exponentialRampToValueAtTime(0.12, actx.currentTime + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + 0.25);
+    o.start(); o.stop(actx.currentTime + 0.26);
+  } catch {}
+}
+
+// ---------- mestre: distribuir conversas e perfis aos jogadores ----------
+const pubP = (p) => ({ id: p.id, name: p.name, about: p.about || '', color: p.color, avatar: p.avatar || '' });
+let syncT = 0, syncRun = Promise.resolve();
+function syncOut() { clearTimeout(syncT); syncT = setTimeout(() => { syncRun = syncRun.then(syncAgora).catch(() => {}); }, 300); }
+async function syncAgora() {
+  if (S.mode !== 'gm') return;
+  const vivos = chatsVivos();
+  for (const p of [...S.profiles.values()]) {
+    if (!p.player || !p.secret || p.deleted) continue;
+    const k = await charKeys(p), quer = new Map(), vistos = new Set();
+    quer.set('card', { h: pubP(p), ts: p.ts });
+    for (const c of vivos) {
+      if (!c.members.includes(p.id)) continue;
+      quer.set('in:' + c.id, { h: { id: c.id, secret: c.secret, group: !!c.group, title: c.title || '', photo: c.photo || '', desc: c.desc || '', members: c.members }, ts: c.ts });
+      for (const m of c.members) if (m !== p.id) vistos.add(m);
+    }
+    for (const m of vistos) { const q = S.profiles.get(m); if (q) quer.set('p:' + m, { h: pubP(q), ts: q.ts }); }
+    for (const [d, w] of quer) if ((ver.get(k.pub + ':' + d) || 0) < w.ts) await put(k, d, w.h, null, w.ts);
+  }
+}
+async function avisarRemovido(pid, c) { const p = S.profiles.get(pid); if (!p || !p.player || !p.secret) return; await put(await charKeys(p), 'in:' + c.id, { id: c.id, removed: true }, null, c.ts); }
+async function salvarPerfil(p) { p.ts = Date.now(); await put(S.gm.keys, 'prof:' + p.id, p, null, p.ts); syncOut(); }
+async function salvarChat(c, antes) {
+  c.ts = Date.now(); await put(S.gm.keys, 'chat:' + c.id, c, null, c.ts);
+  for (const pid of antes || []) if (c.deleted || !c.members.includes(pid)) await avisarRemovido(pid, c);
+  syncOut();
+}
+async function apagarPerfil(p) {
+  for (const c of chatsVivos()) if (c.members.includes(p.id)) {
+    const antes = c.members.slice(); const n = { ...c, members: c.members.filter((m) => m !== p.id) }; delete n.d;
+    if (n.members.length < 2) n.deleted = true;
+    await salvarChat(n, antes);
+  }
+  if (S.persona === p.id) S.persona = null;
+  const n = { ...p, deleted: true }; delete n.d; await salvarPerfil(n);
+}
+
+// ---------- conversa ----------
+function falante(c) {
+  if (S.mode !== 'gm') return S.me.id;
+  const s = S.speak.get(c.id); if (s && c.members.includes(s)) return s;
+  if (S.persona && c.members.includes(S.persona)) return S.persona;
+  return c.members.find((m) => !perfil(m).player) || c.members[0];
+}
+function visao(c) {
+  if (c.group) return { title: c.title || 'Grupo', pic: { name: c.title || 'Grupo', avatar: c.photo, color: '#3d4b5c' }, sub: c.members.map(nome).join(', ') };
+  const eu = falante(c), o = perfil(c.members.find((m) => m !== eu) || c.members[0]);
+  if (S.mode === 'gm' && !S.persona) return { title: `${o.name} ↔ ${nome(eu)}`, pic: o, sub: o.about || '' };
+  return { title: o.name, pic: o, sub: o.about || '' };
+}
+const lista = (c) => [...(S.msgs.get(c.id) || new Map()).values()].sort((a, b) => a.ts - b.ts);
+function naoLidas(c) { const lido = (S.lidos || {})[c.id] || 0; let n = 0; for (const m of (S.msgs.get(c.id) || new Map()).values()) if (!m.del && m.ts > lido && !meuEnvio(m)) n++; return n; }
+function marcarLido(c) { const l = lista(c); const t = l.length ? l[l.length - 1].ts : 0; if (((S.lidos || {})[c.id] || 0) < t) { S.lidos = { ...(S.lidos || {}), [c.id]: t }; ls('lidos', S.lidos); } }
+
+async function mandar(texto, imgBytes) {
+  const c = S.chats.get(S.open); if (!c) return;
+  const keys = await chatKeys(c), id = rid(12), agora = Date.now();
+  const head = { id, from: falante(c), text: texto.slice(0, 4000), ts0: agora };
+  if (S.reply) { const r = S.reply; head.reply = { id: r.id, from: r.from, text: r.text.slice(0, 140), img: !!r.url }; S.reply = null; }
+  S.sent.add(id); S.status.set(id, 'p');
+  const { ev, ack } = await put(keys, 'm:' + id, head, imgBytes || null, agora);
+  S.evMsg.set(ev.id, { id, chat: c.id });
+  fundo = true; dirty();
+  ack.then((ok) => { if (ok) S.status.delete(id); else if (S.status.has(id)) S.status.set(id, 'f'); bump(c.id); dirty(); });
+}
+async function apagarMsg(c, m) {
+  const keys = await chatKeys(c);
+  await put(keys, 'm:' + m.id, { id: m.id, from: m.from, ts0: m.ts, del: true });
+}
+function reenviar(c, m) { for (const [evId, x] of S.evMsg) if (x.id === m.id) { const ev = [...raw.values()].find((e) => e.id === evId); if (ev) { S.status.set(m.id, 'p'); bump(c.id); dirty(); pool.publish(ev).then((ok) => { if (ok) S.status.delete(m.id); else S.status.set(m.id, 'f'); bump(c.id); dirty(); }); } } }
+let ultDig = 0;
+async function digitando() {
+  const c = S.chats.get(S.open); if (!c || Date.now() - ultDig < 3000) return; ultDig = Date.now();
+  const ev = await makeEvent(await chatKeys(c), KE, '', { from: falante(c), ts: Date.now() }); pool.enviar(ev, false);
+}
+async function comprimir(file, lado, limite) {
+  const bmp = await createImageBitmap(file);
+  let esc = Math.min(1, lado / Math.max(bmp.width, bmp.height)), q = 0.72, blob = null;
+  for (let i = 0; i < 9; i++) {
+    const w = Math.max(1, Math.round(bmp.width * esc)), h = Math.max(1, Math.round(bmp.height * esc));
+    const cv = el('canvas', { width: w, height: h }); cv.getContext('2d').drawImage(bmp, 0, 0, w, h);
+    blob = await new Promise((r) => cv.toBlob(r, 'image/jpeg', q));
+    if (blob && blob.size <= limite) break;
+    esc *= 0.8; q = Math.max(0.45, q - 0.05);
+  }
+  return new Uint8Array(await blob.arrayBuffer());
+}
+async function fotoPerfil(file) {
+  const bmp = await createImageBitmap(file), t = 160, m = Math.min(bmp.width, bmp.height);
+  const cv = el('canvas', { width: t, height: t });
+  cv.getContext('2d').drawImage(bmp, (bmp.width - m) / 2, (bmp.height - m) / 2, m, m, 0, 0, t, t);
+  return cv.toDataURL('image/jpeg', 0.82);
+}
+async function anexar(file) {
+  if (!file || !/^image\//.test(file.type)) return;
+  const ta = $('.composer textarea'); const texto = ta.value.trim(); ta.value = ''; ajustar(ta);
+  try { await mandar(texto, await comprimir(file, 1280, MAX_IMG)); } catch { toast('Não consegui ler essa imagem'); }
+}
+
+// ---------- telas ----------
+let sujo = false, fundo = false;
+function dirty() { if (sujo) return; sujo = true; const f = () => { sujo = false; if (!$('.app')) return; desenharLado(); desenharChat(); }; if (document.hidden) setTimeout(f, 200); else requestAnimationFrame(f); }
+function modal(titulo, corpo, largo) {
+  const fechar = () => { bg.remove(); document.removeEventListener('keydown', esc); };
+  const esc = (e) => { if (e.key === 'Escape') fechar(); };
+  const bg = el('div', { class: 'modal-bg', onclick: (e) => { if (e.target === bg) fechar(); } },
+    el('div', { class: 'modal' + (largo ? ' largo' : ''), role: 'dialog', 'aria-label': titulo },
+      el('div', { class: 'modal-head' }, el('h2', { text: titulo }), iconBtn('x', 'Fechar', fechar)), el('div', { class: 'modal-body' }, corpo)));
+  document.addEventListener('keydown', esc); $('#modais').append(bg);
+  return fechar;
+}
+function menu(x, y, itens) {
+  const fechar = () => { p.remove(); document.removeEventListener('pointerdown', fora, true); };
+  const fora = (e) => { if (!p.contains(e.target)) fechar(); };
+  const p = el('div', { class: 'pop' }, itens.filter(Boolean).map(([t, fn, perigo]) => el('button', { class: 'pop-item' + (perigo ? ' perigo' : ''), text: t, onclick: () => { fechar(); fn(); } })));
+  document.body.append(p);
+  p.style.left = Math.max(8, Math.min(x, innerWidth - p.offsetWidth - 8)) + 'px'; p.style.top = Math.max(8, Math.min(y, innerHeight - p.offsetHeight - 8)) + 'px';
+  setTimeout(() => document.addEventListener('pointerdown', fora, true), 0);
+}
+function campoFoto(valor, aoMudar, base) {
+  let atual = valor || '';
+  const inp = el('input', { type: 'file', accept: 'image/*', hidden: true, onchange: async () => { if (inp.files[0]) try { atual = await fotoPerfil(inp.files[0]); aoMudar(atual); redes(); } catch { toast('Não consegui ler essa imagem'); } } });
+  const box = el('div', { class: 'fotobox' });
+  const redes = () => { fill(box, el('button', { class: 'fotobtn', title: 'Trocar foto', onclick: () => inp.click() }, avatar({ ...base(), avatar: atual }, 96), el('span', { class: 'fotocam' }, ico('cam'))), atual ? el('button', { class: 'linkbtn', text: 'Remover foto', onclick: () => { atual = ''; aoMudar(''); redes(); } }) : null, inp); };
+  redes(); return { box, redes };
+}
+function codigoJogador(p) { return `J.${S.room}.${p.id}.${p.secret}`; }
+function linkDe(codigo) { return location.protocol === 'file:' ? null : location.origin + location.pathname + '#' + codigo; }
+function copiarAcesso(codigo) { const l = linkDe(codigo); copiar(l || codigo); }
+
+function editarPerfil(p) {
+  const novo = !p; const d = p ? { ...p } : { id: rid(8), name: '', about: '', color: CORES[Math.floor(Math.random() * CORES.length)], avatar: '', player: false };
+  delete d.d;
+  const nomeI = el('input', { type: 'text', value: d.name, maxLength: 40, placeholder: 'Nome do personagem', oninput: () => { d.name = nomeI.value; foto.redes(); } });
+  const rec = el('input', { type: 'text', value: d.about || '', maxLength: 140, placeholder: 'Recado (aparece no perfil)', oninput: () => { d.about = rec.value; } });
+  const foto = campoFoto(d.avatar, (v) => { d.avatar = v; }, () => d);
+  const cores = el('div', { class: 'swatches' }); const pinta = () => fill(cores, ...CORES.map((c) => el('button', { class: 'sw' + (d.color === c ? ' on' : ''), style: `background:${c}`, title: 'Cor', onclick: () => { d.color = c; pinta(); foto.redes(); } }))); pinta();
+  const jog = el('input', { type: 'checkbox', checked: !!d.player, onchange: () => { d.player = jog.checked; } });
+  const fechar = modal(novo ? 'Novo perfil' : 'Editar perfil', [
+    foto.box, el('label', { class: 'field' }, 'Nome', nomeI), el('label', { class: 'field' }, 'Recado', rec), el('div', { class: 'field' }, 'Cor (quando não há foto)', cores),
+    el('label', { class: 'check' }, jog, el('span', null, 'É personagem de um jogador', el('small', { text: 'Gera um acesso próprio para o jogador entrar como este personagem.' }))),
+    !novo && d.player && d.secret ? el('button', { class: 'btn', onclick: () => copiarAcesso(codigoJogador(d)) }, ico('link'), linkDe('x') ? 'Copiar link de acesso' : 'Copiar código de acesso') : null,
+    el('div', { class: 'acoes' },
+      !novo ? el('button', { class: 'btn perigo', text: 'Apagar perfil', onclick: (e) => confirmar(e.currentTarget, async () => { fechar(); await apagarPerfil(p); }) }) : null,
+      el('button', { class: 'btn primary', text: 'Salvar', onclick: async () => { d.name = d.name.trim(); if (!d.name) { nomeI.focus(); return; } if (d.player && !d.secret) d.secret = rid(16); fechar(); await salvarPerfil(d); } })),
+  ]);
+  if (novo) nomeI.focus();
+}
+function confirmar(btn, fn) { if (btn.dataset.c) return fn(); btn.dataset.c = '1'; const t = btn.textContent; btn.textContent = 'Toque de novo para confirmar'; setTimeout(() => { delete btn.dataset.c; btn.textContent = t; }, 3000); }
+function telaPerfis() {
+  const corpo = el('div');
+  const des = () => fill(corpo, 
+    el('button', { class: 'btn primary cheio', onclick: () => { fechar(); editarPerfil(null); } }, ico('plus'), 'Novo perfil'),
+    el('div', { class: 'plist' }, perfisVivos().map((p) => el('button', { class: 'prow', onclick: () => { fechar(); editarPerfil(p); } }, avatar(p, 44), el('span', { class: 'pinfo' }, el('b', { text: p.name }), el('small', { text: p.about || '' })), el('span', { class: 'tag' + (p.player ? ' jog' : ''), text: p.player ? 'Jogador' : 'Você controla' })))),
+    perfisVivos().length ? null : el('p', { class: 'dica', text: 'Crie um perfil para cada personagem: os dos jogadores e os que você vai interpretar.' }));
+  des(); const fechar = modal('Perfis', corpo);
+}
+function meuPerfil() {
+  const eu = perfil(S.me.id); const d = { about: eu.about || '', avatar: eu.avatar || '' };
+  const foto = campoFoto(d.avatar, (v) => { d.avatar = v; }, () => ({ ...eu, ...d }));
+  const rec = el('input', { type: 'text', value: d.about, maxLength: 140, placeholder: 'Seu recado', oninput: () => { d.about = rec.value; } });
+  const fechar = modal('Meu perfil', [foto.box, el('h3', { class: 'centro', text: eu.name }), el('label', { class: 'field' }, 'Recado', rec),
+    el('div', { class: 'acoes' }, el('button', { class: 'btn', text: 'Sair deste aparelho', onclick: (e) => confirmar(e.currentTarget, sair) }), el('button', { class: 'btn primary', text: 'Salvar', onclick: async () => { fechar(); await put(S.me.keys, 'self', { about: d.about.trim(), avatar: d.avatar }); toast('Perfil atualizado'); } }))]);
+}
+function verPerfil(p) {
+  const comuns = chatsVivos().filter((c) => c.group && c.members.includes(p.id));
+  modal('Perfil', [el('div', { class: 'perfilzao' }, avatar(p, 140), el('h3', { text: p.name }), el('p', { class: 'recado', text: p.about || 'Sem recado' })),
+    comuns.length ? el('div', { class: 'field' }, 'Grupos', el('div', { class: 'plist' }, comuns.map((c) => el('div', { class: 'prow' }, avatar(visao(c).pic, 36), el('span', { class: 'pinfo' }, el('b', { text: c.title }))))) ) : null,
+    S.mode === 'gm' ? el('p', { class: 'dica', text: p.player ? 'Personagem de jogador.' : 'Perfil controlado por você.' }) : null]);
+}
+function escolherMembros(marcados, travado) {
+  const set = new Set(marcados);
+  const box = el('div', { class: 'plist rolagem' }, perfisVivos().map((p) => { const cb = el('input', { type: 'checkbox', checked: set.has(p.id), disabled: travado === p.id, onchange: () => { cb.checked ? set.add(p.id) : set.delete(p.id); } }); return el('label', { class: 'prow' }, cb, avatar(p, 36), el('span', { class: 'pinfo' }, el('b', { text: p.name }), el('small', { text: p.player ? 'Jogador' : '' }))); }));
+  return { box, set };
+}
+function novaConversa() {
+  if (perfisVivos().length < 2) { toast('Crie pelo menos dois perfis primeiro'); return telaPerfis(); }
+  let grupo = false; const d = { title: '', photo: '', desc: '' };
+  const corpo = el('div');
+  const des = () => {
+    const tabs = el('div', { class: 'tabs' }, el('button', { class: grupo ? '' : 'on', text: 'Conversa privada', onclick: () => { grupo = false; des(); } }), el('button', { class: grupo ? 'on' : '', text: 'Grupo', onclick: () => { grupo = true; des(); } }));
+    const m = escolherMembros(S.persona ? [S.persona] : []);
+    const tit = el('input', { type: 'text', maxLength: 50, placeholder: 'Nome do grupo', value: d.title, oninput: () => { d.title = tit.value; foto.redes(); } });
+    const foto = campoFoto(d.photo, (v) => { d.photo = v; }, () => ({ name: d.title || 'Grupo', color: '#3d4b5c' }));
+    fill(corpo, tabs, grupo ? [foto.box, el('label', { class: 'field' }, 'Nome do grupo', tit)] : el('p', { class: 'dica', text: 'Escolha os dois perfis que vão conversar.' }), el('div', { class: 'field' }, grupo ? 'Participantes' : 'Perfis', m.box),
+      el('div', { class: 'acoes' }, el('button', { class: 'btn primary', text: 'Criar', onclick: async () => {
+        const mem = [...m.set];
+        if (grupo) { if (!d.title.trim()) return tit.focus(); if (mem.length < 2) return toast('Escolha pelo menos dois participantes'); }
+        else { if (mem.length !== 2) return toast('Escolha exatamente dois perfis'); const ja = chatsVivos().find((c) => !c.group && c.members.length === 2 && mem.every((x) => c.members.includes(x))); if (ja) { fechar(); return abrirChat(ja.id); } }
+        const c = { id: rid(10), secret: rid(24), group: grupo, title: grupo ? d.title.trim() : '', photo: grupo ? d.photo : '', desc: '', members: mem };
+        fechar(); await salvarChat(c); abrirChat(c.id);
+      } })));
+  };
+  des(); const fechar = modal('Nova conversa', corpo);
+}
+function infoChat(c) {
+  const v = visao(c);
+  if (S.mode !== 'gm') { if (!c.group) return verPerfil(v.pic); return modal(c.title, [el('div', { class: 'perfilzao' }, avatar(v.pic, 120), el('h3', { text: c.title })), el('div', { class: 'field' }, `${c.members.length} participantes`, el('div', { class: 'plist' }, c.members.map((id) => el('button', { class: 'prow', onclick: () => verPerfil(perfil(id)) }, avatar(perfil(id), 40), el('span', { class: 'pinfo' }, el('b', { text: nome(id) }), el('small', { text: perfil(id).about || '' }))))))]); }
+  const d = { ...c }; delete d.d; const antes = c.members.slice();
+  const m = escolherMembros(c.members);
+  const tit = el('input', { type: 'text', maxLength: 50, value: d.title || '', oninput: () => { d.title = tit.value; } });
+  const foto = campoFoto(d.photo, (x) => { d.photo = x; }, () => ({ name: d.title || 'Grupo', color: '#3d4b5c' }));
+  const fechar = modal(c.group ? 'Dados do grupo' : 'Conversa privada', [
+    c.group ? [foto.box, el('label', { class: 'field' }, 'Nome do grupo', tit), el('div', { class: 'field' }, 'Participantes', m.box)] : el('div', { class: 'plist' }, c.members.map((id) => el('button', { class: 'prow', onclick: () => verPerfil(perfil(id)) }, avatar(perfil(id), 44), el('span', { class: 'pinfo' }, el('b', { text: nome(id) }), el('small', { text: perfil(id).about || '' }))))),
+    el('div', { class: 'acoes' }, el('button', { class: 'btn perigo', text: 'Apagar conversa', onclick: (e) => confirmar(e.currentTarget, async () => { fechar(); d.deleted = true; await salvarChat(d, antes); }) }),
+      c.group ? el('button', { class: 'btn primary', text: 'Salvar', onclick: async () => { d.members = [...m.set]; d.title = (d.title || '').trim() || 'Grupo'; if (d.members.length < 2) return toast('Um grupo precisa de dois participantes'); fechar(); await salvarChat(d, antes); } }) : null)]);
+}
+function trocarPersona() {
+  const fechar = modal('Entrar como', el('div', { class: 'plist' },
+    el('button', { class: 'prow' + (!S.persona ? ' on' : ''), onclick: () => { S.persona = null; S.speak.clear(); ls('persona', null); fechar(); dirty(); } }, el('span', { class: 'av mestre', style: '--s:44px', text: 'M' }), el('span', { class: 'pinfo' }, el('b', { text: 'Mestre' }), el('small', { text: 'Ver todas as conversas' }))),
+    perfisVivos().map((p) => el('button', { class: 'prow' + (S.persona === p.id ? ' on' : ''), onclick: () => { S.persona = p.id; S.speak.clear(); ls('persona', p.id); fechar(); const c = S.chats.get(S.open); if (c && !c.members.includes(p.id)) fecharChat(); dirty(); } }, avatar(p, 44), el('span', { class: 'pinfo' }, el('b', { text: p.name }), el('small', { text: p.about || '' })), p.player ? el('span', { class: 'tag jog', text: 'Jogador' }) : null))));
+}
+function telaLinks() {
+  const jog = perfisVivos().filter((p) => p.player && p.secret); const temSite = !!linkDe('x');
+  modal('Acessos', [
+    el('p', { class: 'dica', text: temSite ? 'Mande para cada jogador o link do personagem dele. Quem abre o link entra direto como aquele personagem.' : 'O site ainda não está na internet. Por enquanto, mande o arquivo Zap Invencível.html e o código de cada jogador.' }),
+    el('div', { class: 'plist' }, jog.map((p) => el('div', { class: 'prow' }, avatar(p, 40), el('span', { class: 'pinfo' }, el('b', { text: p.name })), el('button', { class: 'btn', onclick: () => copiarAcesso(codigoJogador(p)) }, ico('link'), temSite ? 'Copiar link' : 'Copiar código')))),
+    jog.length ? null : el('p', { class: 'dica', text: 'Nenhum perfil marcado como jogador ainda.' }),
+    el('div', { class: 'field chave' }, 'Chave do mestre (não mande para ninguém)', el('code', { text: S.code }), el('button', { class: 'btn', onclick: () => copiarAcesso(S.code) }, ico('link'), temSite ? 'Copiar meu link' : 'Copiar minha chave')),
+    el('div', { class: 'acoes' }, el('button', { class: 'btn', text: 'Baixar cópia de segurança', onclick: baixarCopia }), el('button', { class: 'btn', text: 'Restaurar cópia', onclick: restaurarCopia }), el('button', { class: 'btn', text: 'Sair deste aparelho', onclick: (e) => confirmar(e.currentTarget, sair) })),
+  ]);
+}
+function baixarCopia() {
+  const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify([...raw.values()])], { type: 'application/json' })), download: `zap-invencivel-copia-${new Date().toISOString().slice(0, 10)}.json` });
+  document.body.append(a); a.click(); a.remove();
+}
+function restaurarCopia() {
+  const inp = el('input', { type: 'file', accept: '.json,application/json', onchange: async () => { try { const l = JSON.parse(await inp.files[0].text()); for (const ev of l) await ingest(ev); setTimeout(() => pool.rs.forEach(curar), 3000); toast('Cópia restaurada'); } catch { toast('Arquivo inválido'); } } });
+  inp.click();
+}
+function sair() { try { localStorage.removeItem('pombo.acesso'); } catch {} history.replaceState(null, '', location.pathname); location.reload(); }
+
+function desenharLado() {
+  const gm = S.mode === 'gm';
+  const eu = gm ? (S.persona ? perfil(S.persona) : null) : perfil(S.me.id);
+  fill($('.eu'), eu ? avatar(eu, 40) : el('span', { class: 'av mestre', style: '--s:40px', text: 'M' }),
+    el('span', { class: 'pinfo' }, el('b', { text: eu ? eu.name : 'Mestre' }), el('small', { text: gm ? (eu ? 'Trocar de perfil' : 'Vendo todas as conversas') : (eu && eu.about) || 'Meu perfil' })), gm ? ico('down') : null);
+  let cs = chatsVivos(); if (gm && S.persona) cs = cs.filter((c) => c.members.includes(S.persona));
+  const q = S.busca.trim().toLowerCase();
+  const linhas = cs.map((c) => { const l = lista(c); return { c, v: visao(c), ult: l[l.length - 1], n: naoLidas(c) }; })
+    .filter((x) => !q || x.v.title.toLowerCase().includes(q) || x.c.members.some((m) => nome(m).toLowerCase().includes(q)))
+    .sort((a, b) => ((b.ult ? b.ult.ts : b.c.ts) || 0) - ((a.ult ? a.ult.ts : a.c.ts) || 0));
+  let total = 0;
+  const box = $('.list');
+  fill(box, ...linhas.map(({ c, v, ult, n }) => {
+    total += n;
+    let prev = 'Nenhuma mensagem ainda';
+    if (ult) { const quem = ult.from === falante(c) ? 'Você: ' : c.group || (gm && !S.persona) ? nome(ult.from).split(' ')[0] + ': ' : ''; prev = ult.del ? 'Mensagem apagada' : quem + (ult.url ? '📷 ' + (ult.text || 'Foto') : ult.text); }
+    const t = S.typing.get(c.id); const dig = t && t.until > Date.now();
+    return el('button', { class: 'item' + (S.open === c.id ? ' on' : ''), onclick: () => abrirChat(c.id) }, avatar(v.pic, 50),
+      el('span', { class: 'item-main' }, el('span', { class: 'item-top' }, el('b', { class: 'item-title', text: v.title }), el('span', { class: 'item-time' + (n ? ' novo' : ''), text: ult ? (dia(ult.ts) === 'Hoje' ? hora(ult.ts) : dia(ult.ts)) : '' })),
+        el('span', { class: 'item-top' }, el('span', { class: 'item-sub' + (dig ? ' dig' : ''), text: dig ? 'digitando…' : prev }), n ? el('span', { class: 'badge', text: n > 99 ? '99+' : n }) : null)));
+  }));
+  if (!linhas.length) box.append(el('p', { class: 'dica vazio', text: !S.ready ? 'Carregando…' : q ? 'Nada encontrado.' : gm ? (S.profiles.size ? 'Nenhuma conversa ainda. Toque em + para criar.' : 'Mesa nova. Comece criando os perfis dos personagens.') : (S.card ? 'Nenhuma conversa ainda. Elas aparecem aqui quando o mestre criar.' : 'Não achei este personagem. Confira o acesso com o mestre.') }));
+  document.title = (total ? `(${total}) ` : '') + 'Zap Invencível';
+}
+
+let sigChat = '';
+function desenharChat() {
+  const c = S.open && S.chats.get(S.open);
+  $('.vazio-main').hidden = !!c; $('.chat').hidden = !c;
+  if (!c) { sigChat = ''; return; }
+  const v = visao(c), eu = falante(c), t = S.typing.get(c.id), dig = t && t.until > Date.now();
+  fill($('.chat-quem'), avatar(v.pic, 40), el('span', { class: 'pinfo' }, el('b', { text: v.title }), el('small', { class: dig ? 'dig' : '', text: dig ? `${nome(t.from).split(' ')[0]} está digitando…` : v.sub })));
+  const chip = $('.chip'); chip.hidden = S.mode !== 'gm'; if (S.mode === 'gm') fill(chip, avatar(perfil(eu), 26), el('span', { text: nome(eu).split(' ')[0] }), ico('down'));
+  const rb = $('.replybar'); rb.hidden = !S.reply;
+  if (S.reply) fill(rb, el('span', { class: 'quote' }, el('b', { text: nome(S.reply.from) }), el('span', { text: S.reply.url ? '📷 ' + (S.reply.text || 'Foto') : S.reply.text })), iconBtn('x', 'Cancelar resposta', () => { S.reply = null; dirty(); }));
+  if (!document.hidden) marcarLido(c);
+  const sig = [c.id, S.mv.get(c.id) || 0, S.pv, eu].join('|');
+  if (sig === sigChat) return; sigChat = sig;
+  const box = $('.msgs'), noFim = fundo || box.scrollHeight - box.scrollTop - box.clientHeight < 90; fundo = false;
+  const l = lista(c), nos = []; let ultDia = '', ultDe = '';
+  if (l.length >= 300 && !S.more.has(c.id)) nos.push(el('button', { class: 'btn centro', text: 'Carregar mensagens anteriores', onclick: async () => { S.more.add(c.id); const k = await chatKeys(c); pool.sub('hist', [{ kinds: [K], authors: [k.pub], until: Math.min(...l.map((m) => m.ca)), limit: 500 }]); } }));
+  for (const m of l) {
+    const d = dia(m.ts); if (d !== ultDia) { nos.push(el('div', { class: 'day' }, el('span', { text: d }))); ultDia = d; ultDe = ''; }
+    const meu = m.from === eu, p = perfil(m.from), st = S.status.get(m.id);
+    const bub = el('div', { class: 'bub' + (m.del ? ' del' : '') });
+    if (!meu && (c.group || (S.mode === 'gm' && !c.members.includes(eu))) && ultDe !== m.from) bub.append(el('button', { class: 'who', style: `color:${p.color}`, text: p.name, onclick: () => verPerfil(p) }));
+    if (m.reply) bub.append(el('div', { class: 'quote' }, el('b', { text: nome(m.reply.from) }), el('span', { text: (m.reply.img ? '📷 ' : '') + (m.reply.text || (m.reply.img ? 'Foto' : '')) })));
+    if (m.url) bub.append(el('img', { class: 'pic', src: m.url, alt: 'Foto', loading: 'lazy', onclick: () => verFoto(m.url) }));
+    if (m.del) bub.append(el('span', { class: 'txt', text: 'Mensagem apagada' }));
+    else if (m.text) { const tx = el('span', { class: 'txt' }); m.text.split(/(https:\/\/[^\s]+)/).forEach((ped, i) => tx.append(i % 2 ? el('a', { href: ped, target: '_blank', rel: 'noopener noreferrer', text: ped }) : ped)); bub.append(tx); }
+    bub.append(el('span', { class: 'meta' }, hora(m.ts), meu ? el('span', { class: 'st' + (st === 'f' ? ' falha' : ''), text: st === 'p' ? ' ◷' : st === 'f' ? ' ! tocar para reenviar' : ' ✓', onclick: st === 'f' ? () => reenviar(c, m) : null }) : null));
+    if (!m.del) bub.append(el('button', { class: 'mais', title: 'Opções', 'aria-label': 'Opções da mensagem', onclick: (e) => { const r = e.currentTarget.getBoundingClientRect(); menu(r.left, r.bottom + 4, [['Responder', () => { S.reply = m; dirty(); $('.composer textarea').focus(); }], m.text ? ['Copiar', () => copiar(m.text)] : null, (meu || S.mode === 'gm') ? ['Apagar para todos', () => apagarMsg(c, m), true] : null]); } }, ico('down')));
+    nos.push(el('div', { class: 'row ' + (meu ? 'me' : 'them') + (ultDe === m.from ? ' junto' : '') }, bub)); ultDe = m.from;
+  }
+  if (!l.length) nos.push(el('p', { class: 'dica vazio', text: 'Nenhuma mensagem ainda. Mande a primeira.' }));
+  const topo = box.scrollTop; fill(box, ...nos);
+  if (noFim) box.scrollTop = box.scrollHeight; else box.scrollTop = topo;
+}
+function verFoto(url) { const v = el('div', { class: 'viewer', onclick: () => v.remove() }, el('img', { src: url, alt: 'Foto ampliada' })); document.body.append(v); }
+async function abrirChat(id) {
+  const c = S.chats.get(id); if (!c) return;
+  if (S.open !== id) { S.reply = null; if (!S.open) history.pushState({ chat: 1 }, ''); }
+  S.open = id; sigChat = ''; fundo = true; $('.app').dataset.pane = 'chat'; dirty();
+  const k = await chatKeys(c); pool.sub('hist', [{ kinds: [K], authors: [k.pub], limit: 400 }]);
+  if (innerWidth > 760) $('.composer textarea').focus();
+}
+function fecharChat() { S.open = null; S.reply = null; const a = $('.app'); if (a) a.dataset.pane = 'list'; dirty(); }
+function ajustar(ta) { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight + 2, 140) + 'px'; }
+
+function montar() {
+  const gm = S.mode === 'gm';
+  const ta = el('textarea', { rows: 1, placeholder: 'Mensagem', 'aria-label': 'Mensagem', oninput: () => { ajustar(ta); if (ta.value) digitando(); },
+    onkeydown: (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && innerWidth > 760) { e.preventDefault(); enviar(); } },
+    onpaste: (e) => { const f = [...(e.clipboardData ? e.clipboardData.files : [])].find((x) => /^image\//.test(x.type)); if (f) { e.preventDefault(); anexar(f); } } });
+  const enviar = () => { const t = ta.value.trim(); if (!t) return; ta.value = ''; ajustar(ta); mandar(t); ta.focus(); };
+  const arq = el('input', { type: 'file', accept: 'image/*', hidden: true, onchange: () => { anexar(arq.files[0]); arq.value = ''; } });
+  const app = el('div', { class: 'app', 'data-pane': 'list' },
+    el('aside', { class: 'side' },
+      el('header', { class: 'bar' }, el('button', { class: 'eu', onclick: () => (gm ? trocarPersona() : meuPerfil()) }), el('span', { class: 'dot', 'data-n': 'off' }),
+        gm ? [iconBtn('plus', 'Nova conversa', novaConversa), iconBtn('people', 'Perfis', telaPerfis), iconBtn('link', 'Acessos dos jogadores', telaLinks)] : null),
+      el('div', { class: 'net', hidden: true, text: 'Sem conexão. Tentando de novo…' }),
+      el('div', { class: 'search' }, el('input', { type: 'search', placeholder: 'Buscar conversa', 'aria-label': 'Buscar conversa', oninput: (e) => { S.busca = e.target.value; dirty(); } })),
+      el('div', { class: 'list' })),
+    el('main', { class: 'main' },
+      el('div', { class: 'vazio-main' }, el('div', { class: 'logo', text: 'Zap Invencível' }), el('p', { text: 'Escolha uma conversa ao lado.' })),
+      el('section', { class: 'chat', hidden: true },
+        el('header', { class: 'bar' }, iconBtn('back', 'Voltar', () => history.back(), 'voltar'), el('button', { class: 'chat-quem', onclick: () => { const c = S.chats.get(S.open); if (c) infoChat(c); } })),
+        el('div', { class: 'msgs' }), el('div', { class: 'replybar', hidden: true }),
+        el('footer', { class: 'composer' },
+          el('button', { class: 'chip', hidden: true, title: 'Falar como outro perfil', onclick: (e) => { const c = S.chats.get(S.open); const r = e.currentTarget.getBoundingClientRect(); menu(r.left, r.top - 8 - c.members.length * 42, c.members.map((id) => [nome(id) + (perfil(id).player ? ' (jogador)' : ''), () => { S.speak.set(c.id, id); dirty(); }])); } }),
+          iconBtn('clip', 'Enviar foto', () => arq.click()), arq, ta, iconBtn('send', 'Enviar', enviar, 'send')))));
+  document.body.replaceChildren(app, el('div', { id: 'modais' }));
+  addEventListener('popstate', () => { if (S.open) fecharChat(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { pool.acordar(); dirty(); } });
+  addEventListener('online', () => pool.acordar());
+  setInterval(() => pool.acordar(), 20000);
+}
+
+// ---------- entrada ----------
+function ler(code) {
+  let m = /^M\.([a-z0-9]{6,20})\.([a-z0-9]{10,40})$/.exec(code || ''); if (m) return { mode: 'gm', room: m[1], seg: m[2] };
+  m = /^J\.([a-z0-9]{6,20})\.([a-z0-9]{4,20})\.([a-z0-9]{8,40})$/.exec(code || ''); if (m) return { mode: 'player', room: m[1], id: m[2], seg: m[3] };
+  return null;
+}
+async function entrar(code, novo) {
+  const a = ler(code); if (!a) return telaInicial('Código inválido.');
+  try { localStorage.setItem('pombo.acesso', code); } catch {}
+  if (location.hash.slice(1) !== code) history.replaceState(null, '', location.pathname + '#' + code);
+  S.mode = a.mode; S.room = a.room; S.code = code;
+  if (a.mode === 'gm') { S.scope = a.room + '.gm'; S.gm = { keys: await keysFrom(`gm|${a.room}|${a.seg}`) }; authors.set(S.gm.keys.pub, { type: 'gm', keys: S.gm.keys, sub: 'meta' }); }
+  else { S.scope = `${a.room}.${a.id}`; S.me = { id: a.id, keys: await keysFrom(`char|${a.room}|${a.id}|${a.seg}`) }; authors.set(S.me.keys.pub, { type: 'char', id: a.id, keys: S.me.keys, sub: 'meta' }); }
+  S.lidos = ls('lidos') || {}; if (a.mode === 'gm') S.persona = ls('persona') || null;
+  montar(); await cache.init();
+  for (const ev of await cache.all()) await ingest(ev);
+  if (S.persona && !S.profiles.has(S.persona)) S.persona = null;
+  pool.start(); resub(); dirty();
+  setTimeout(() => { if (!S.ready) { S.ready = true; dirty(); } }, 7000);
+  if (novo) modal('Mesa criada', [el('p', { text: 'Esta é a sua chave de mestre. Quem tiver esta chave controla a mesa, então guarde e não mande para ninguém.' }), el('div', { class: 'field chave' }, el('code', { text: code }), el('button', { class: 'btn primary', onclick: () => copiar(code) }, 'Copiar chave')), el('p', { class: 'dica', text: 'Ela já ficou salva neste navegador. Próximo passo: criar os perfis.' })]);
+}
+function telaInicial(erro) {
+  const inp = el('input', { type: 'text', placeholder: 'Cole aqui o seu código de acesso', 'aria-label': 'Código de acesso', autocomplete: 'off', onkeydown: (e) => { if (e.key === 'Enter') ir(); } });
+  const ir = () => { const v = inp.value.trim().replace(/^.*#/, ''); if (ler(v)) entrar(v); else { msg.textContent = 'Esse código não parece certo. Confira com o mestre.'; } };
+  const msg = el('p', { class: 'erro', text: erro || '' });
+  document.body.replaceChildren(el('div', { class: 'entry' }, el('div', { class: 'logo', text: 'Zap Invencível' }), el('p', { class: 'sub', text: 'O mensageiro dos personagens da mesa.' }),
+    el('div', { class: 'cartao' }, el('h2', { text: 'Sou jogador' }), inp, el('button', { class: 'btn primary cheio', text: 'Entrar', onclick: ir }), msg),
+    el('div', { class: 'cartao' }, el('h2', { text: 'Sou o mestre' }), el('p', { class: 'dica', text: 'Crie uma mesa nova. Você cria os perfis, os grupos e fala como qualquer personagem.' }), el('button', { class: 'btn cheio', text: 'Criar mesa nova', onclick: () => entrar(`M.${rid(8)}.${rid(20)}`, true) }))));
+}
+(function iniciar() {
+  if (!crypto.subtle) { document.body.replaceChildren(el('div', { class: 'entry' }, el('div', { class: 'logo', text: 'Zap Invencível' }), el('p', { text: 'Este navegador abriu a página de um jeito que bloqueia a criptografia. Abra pelo link do site ou pelo Chrome.' }))); return; }
+  let code = ''; try { code = decodeURIComponent(location.hash.slice(1)); } catch {}
+  if (!ler(code)) { try { code = localStorage.getItem('pombo.acesso') || ''; } catch { code = ''; } }
+  if (ler(code)) entrar(code); else telaInicial();
+})();
+})();
+
+</script>
+</body>
+</html>
