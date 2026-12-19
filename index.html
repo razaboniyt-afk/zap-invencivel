@@ -11,12 +11,12 @@
 :root {
   /* Cores do Invencível: azul e amarelo do uniforme */
   --fundo: #08111f; --painel: #0e1a2e; --painel2: #13233e; --linha: #213758; --texto: #eaf2fb; --fraco: #8fa6c2;
-  --acento: #ffd91a; --acento-t: #0a1628; --acento-txt: #ffd91a; --meu: #1b7fd9; --meu-t: #ffffff; --deles: #15253f; --perigo: #ff6b6b; --ok: #3ddc84;
+  --acento: #ffd91a; --acento-t: #0a1628; --acento-txt: #ffd91a; --meu: #ffd91a; --meu-t: #0a1628; --deles: #15253f; --perigo: #ff6b6b; --ok: #3ddc84;
   color-scheme: dark;
 }
 @media (prefers-color-scheme: light) {
   :root { --fundo: #e6f1fb; --painel: #ffffff; --painel2: #eef6fd; --linha: #c9dcef; --texto: #0c1b30; --fraco: #51677f;
-    --acento: #ffd91a; --acento-t: #0a1628; --acento-txt: #0b67b8; --meu: #1b7fd9; --meu-t: #ffffff; --deles: #ffffff; --perigo: #c62828; --ok: #12803f; color-scheme: light; }
+    --acento: #ffd91a; --acento-t: #0a1628; --acento-txt: #0b67b8; --meu: #ffd91a; --meu-t: #0a1628; --deles: #ffffff; --perigo: #c62828; --ok: #12803f; color-scheme: light; }
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
@@ -136,6 +136,7 @@ button.prow:hover, label.prow:hover, .prow.on { background: var(--painel2); }
   .bub { max-width: 86%; }
 }
 @media (prefers-reduced-motion: no-preference) { .toast { animation: sobe .18s ease-out; } @keyframes sobe { from { opacity: 0; transform: translate(-50%, 8px); } } }
+.row.me .quote { border-left-color: #0a1628; background: rgba(10, 22, 40, .12); }
 
 </style>
 </head>
