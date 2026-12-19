@@ -2,9 +2,9 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kZsmX5r7PVfJ7vzzboiRBAU7aE3jf8g80b1wqN3yOI8=' 'sha256-us2r6EuepYjoWpiyc4wdII4WWIYyE9upb+hBKJFqHBQ='; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src blob:; connect-src 'self' wss://relay.damus.io wss://relay.primal.net wss://nos.lol wss://offchain.pub wss://relay.nostr.net wss://relay.snort.social; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kZsmX5r7PVfJ7vzzboiRBAU7aE3jf8g80b1wqN3yOI8=' 'sha256-d8D00vgHLNghoOzv1uEzczjkhO+x3INu/hZGkZwHtwQ='; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src blob:; connect-src 'self' wss://relay.damus.io wss://relay.primal.net wss://nos.lol wss://offchain.pub wss://relay.nostr.net wss://relay.snort.social; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<meta name="versao" content="1797657747114">
+<meta name="versao" content="1797657916901">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#08111f">
 <meta name="robots" content="noindex">
@@ -150,6 +150,7 @@ button.prow:hover, label.prow:hover, .prow.on { background: var(--painel2); }
 .gravando { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--painel2); border-top: 1px solid var(--linha); } .gravando span { flex: 1; color: var(--perigo); font-weight: 600; }
 .bub audio { width: 250px; max-width: 100%; height: 40px; margin: 2px 0; }
 @media (max-width: 760px) { .composer { gap: 2px; } .composer .iconbtn:not(.send) { width: 34px; } .chip span:not(.av) { display: none; } }
+@media (hover: none), (max-width: 760px) { .bub:not(.del) .txt { padding-right: 20px; } .bub:not(.del) .who { padding-right: 22px; } }
 
 </style>
 </head>
@@ -914,7 +915,7 @@ function desenharChat() {
     const bub = el('div', { class: 'bub' + (m.del ? ' del' : '') });
     if (!meu && (c.group || (S.mode === 'gm' && !c.members.includes(eu))) && ultDe !== m.from) bub.append(el('button', { class: 'who', style: `color:${p.color}`, text: p.name, onclick: () => verPerfil(p) }));
     if (m.reply) bub.append(el('div', { class: 'quote' }, el('b', { text: nome(m.reply.from) }), el('span', { text: (m.reply.img ? '📷 ' : '') + (m.reply.text || (m.reply.img ? 'Foto' : '')) })));
-    if (m.url) bub.append(el('img', { class: 'pic', src: m.url, alt: 'Foto', loading: 'lazy', onclick: () => verFoto(m.url) }));
+    if (m.url) bub.append(el('img', { class: 'pic', src: m.url, alt: 'Foto', onload: () => { if (noFim) box.scrollTop = box.scrollHeight; }, onclick: () => verFoto(m.url) }));
     if (m.au) bub.append(audioDe(m));
     if (m.del) bub.append(el('span', { class: 'txt', text: 'Mensagem apagada' }));
     else if (m.text) { const tx = el('span', { class: 'txt' }); m.text.split(/(https:\/\/[^\s]+)/).forEach((ped, i) => tx.append(i % 2 ? el('a', { href: ped, target: '_blank', rel: 'noopener noreferrer', text: ped }) : ped)); bub.append(tx); }
