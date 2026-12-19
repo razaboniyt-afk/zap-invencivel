@@ -2,9 +2,9 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kZsmX5r7PVfJ7vzzboiRBAU7aE3jf8g80b1wqN3yOI8=' 'sha256-d8D00vgHLNghoOzv1uEzczjkhO+x3INu/hZGkZwHtwQ='; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src blob:; connect-src 'self' wss://relay.damus.io wss://relay.primal.net wss://nos.lol wss://offchain.pub wss://relay.nostr.net wss://relay.snort.social; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kZsmX5r7PVfJ7vzzboiRBAU7aE3jf8g80b1wqN3yOI8=' 'sha256-jv3hXttAQrey9BNrUchGjLYCNkWhcb7IkiQfVPZvMmY='; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src blob:; connect-src 'self' wss://relay.damus.io wss://relay.primal.net wss://nos.lol wss://offchain.pub wss://relay.nostr.net wss://relay.snort.social; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<meta name="versao" content="1797657916901">
+<meta name="versao" content="1797662383212">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#08111f">
 <meta name="robots" content="noindex">
@@ -70,6 +70,7 @@ button { cursor: pointer; background: none; border: 0; padding: 0; text-align: i
 .day span { background: var(--painel2); color: var(--fraco); border: 1px solid var(--linha); font-size: 12px; padding: 3px 10px; border-radius: 8px; }
 .row { display: flex; margin-top: 6px; } .row.junto { margin-top: 0; }
 .row.me { justify-content: flex-end; }
+.row.comfoto { padding-left: 42px; position: relative; } .fala { position: absolute; left: 0; top: 0; padding: 0; border-radius: 50%; line-height: 0; }
 .bub { position: relative; max-width: min(78%, 560px); padding: 6px 10px 5px; border-radius: 12px; background: var(--deles); border: 1px solid var(--linha); display: flex; flex-direction: column; overflow-wrap: anywhere; }
 .row.me .bub { background: var(--meu); color: var(--meu-t); border-color: transparent; }
 .row.them:not(.junto) .bub { border-top-left-radius: 3px; } .row.me:not(.junto) .bub { border-top-right-radius: 3px; }
@@ -913,7 +914,7 @@ function desenharChat() {
     const d = dia(m.ts); if (d !== ultDia) { nos.push(el('div', { class: 'day' }, el('span', { text: d }))); ultDia = d; ultDe = ''; }
     const meu = m.from === eu, p = perfil(m.from), st = S.status.get(m.id);
     const bub = el('div', { class: 'bub' + (m.del ? ' del' : '') });
-    if (!meu && (c.group || (S.mode === 'gm' && !c.members.includes(eu))) && ultDe !== m.from) bub.append(el('button', { class: 'who', style: `color:${p.color}`, text: p.name, onclick: () => verPerfil(p) }));
+    const outro = !meu && (c.group || (S.mode === 'gm' && !c.members.includes(eu))), abre = outro && ultDe !== m.from; if (abre) bub.append(el('button', { class: 'who', style: `color:${p.color}`, text: p.name, onclick: () => verPerfil(p) }));
     if (m.reply) bub.append(el('div', { class: 'quote' }, el('b', { text: nome(m.reply.from) }), el('span', { text: (m.reply.img ? '📷 ' : '') + (m.reply.text || (m.reply.img ? 'Foto' : '')) })));
     if (m.url) bub.append(el('img', { class: 'pic', src: m.url, alt: 'Foto', onload: () => { if (noFim) box.scrollTop = box.scrollHeight; }, onclick: () => verFoto(m.url) }));
     if (m.au) bub.append(audioDe(m));
@@ -923,7 +924,7 @@ function desenharChat() {
     if (!m.del) bub.append(el('button', { class: 'mais', title: 'Opções', 'aria-label': 'Opções da mensagem', onclick: (e) => { const r = e.currentTarget.getBoundingClientRect(); menu(r.left, r.bottom + 4, [el('div', { class: 'emojis' }, EMOJIS.map((x) => el('button', { text: x, 'aria-label': 'Reagir com ' + x, onclick: () => { document.querySelectorAll('.pop').forEach((p) => p.remove()); reagir(c, m, x); } }))), ['Responder', () => { S.reply = m; dirty(); $('.composer textarea').focus(); }], m.text ? ['Copiar', () => copiar(m.text)] : null, c.group && meu ? ['Quem leu', () => { const q = quemLeu(c, m); modal('Lida por', q.length ? el('div', { class: 'plist' }, q.map((x) => el('div', { class: 'prow' }, avatar(perfil(x), 36), el('b', { text: nome(x) })))) : el('p', { class: 'dica', text: 'Ninguém leu ainda.' })); }] : null, (meu || S.mode === 'gm') ? ['Apagar para todos', () => apagarMsg(c, m), true] : null]); } }, ico('down')));
     const rs = m.del ? null : reacs.get(m.id);
     if (rs && rs.size) { const cont = new Map(); for (const [q, e] of rs) cont.set(e, [...(cont.get(e) || []), q]); bub.classList.add('comreac'); bub.append(el('div', { class: 'reacs' }, [...cont].map(([e, q]) => el('button', { class: q.includes(eu) ? 'on' : '', title: q.map(nome).join(', '), text: e + (q.length > 1 ? ' ' + q.length : ''), onclick: () => reagir(c, m, e) })))); }
-    nos.push(el('div', { class: 'row ' + (meu ? 'me' : 'them') + (ultDe === m.from ? ' junto' : '') }, bub)); ultDe = m.from;
+    nos.push(el('div', { class: 'row ' + (meu ? 'me' : 'them') + (ultDe === m.from ? ' junto' : '') + (outro ? ' comfoto' : '') }, abre ? el('button', { class: 'fala', title: p.name, 'aria-label': 'Ver perfil de ' + p.name, onclick: () => verPerfil(p) }, avatar(p, 34)) : null, bub)); ultDe = m.from;
   }
   if (!l.length) nos.push(el('p', { class: 'dica vazio', text: 'Nenhuma mensagem ainda. Mande a primeira.' }));
   const topo = box.scrollTop; fill(box, ...nos);
