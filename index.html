@@ -2,9 +2,9 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kZsmX5r7PVfJ7vzzboiRBAU7aE3jf8g80b1wqN3yOI8=' 'sha256-GjnHMmaY5uEDev1n2+xY2GPUryHEb2YM201B2Qk5GAU='; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' wss://relay.damus.io wss://relay.primal.net wss://nos.lol wss://offchain.pub wss://relay.nostr.net wss://relay.snort.social; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kZsmX5r7PVfJ7vzzboiRBAU7aE3jf8g80b1wqN3yOI8=' 'sha256-us2r6EuepYjoWpiyc4wdII4WWIYyE9upb+hBKJFqHBQ='; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src blob:; connect-src 'self' wss://relay.damus.io wss://relay.primal.net wss://nos.lol wss://offchain.pub wss://relay.nostr.net wss://relay.snort.social; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<meta name="versao" content="1797657488879">
+<meta name="versao" content="1797657747114">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#08111f">
 <meta name="robots" content="noindex">
@@ -146,6 +146,10 @@ button.prow:hover, label.prow:hover, .prow.on { background: var(--painel2); }
 .avisos { background: var(--painel2); color: var(--acento-txt); border-bottom: 1px solid var(--linha); }
 .emojis { display: flex; gap: 2px; padding: 2px; border-bottom: 1px solid var(--linha); margin-bottom: 4px; } .emojis button { font-size: 21px; width: 38px; height: 38px; text-align: center; border-radius: 50%; } .emojis button:hover { background: var(--painel2); }
 .comreac { margin-bottom: 14px; } .reacs { position: absolute; bottom: -15px; left: 8px; display: flex; gap: 3px; } .reacs button { font-size: 12.5px; line-height: 1; padding: 4px 7px; border-radius: 999px; background: var(--painel2); color: var(--texto); border: 1px solid var(--linha); white-space: nowrap; } .reacs button.on { border-color: var(--acento-txt); }
+.field textarea { width: 100%; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--linha); background: var(--fundo); color: var(--texto); font-size: 15px; resize: vertical; }
+.gravando { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--painel2); border-top: 1px solid var(--linha); } .gravando span { flex: 1; color: var(--perigo); font-weight: 600; }
+.bub audio { width: 250px; max-width: 100%; height: 40px; margin: 2px 0; }
+@media (max-width: 760px) { .composer { gap: 2px; } .composer .iconbtn:not(.send) { width: 34px; } .chip span:not(.av) { display: none; } }
 
 </style>
 </head>
@@ -202,6 +206,7 @@ function el(tag, props, ...kids) {
 const ICO = {
   send: 'M3 20l18-8L3 4v6l11 2-11 2z', back: 'M15 5l-7 7 7 7', plus: 'M12 5v14M5 12h14', people: 'M8 11a3 3 0 100-6 3 3 0 000 6zm8 0a3 3 0 100-6 3 3 0 000 6zM2 19c0-3 3-5 6-5s6 2 6 5M14 14c3 0 8 1 8 5',
   more: 'M12 6h.01M12 12h.01M12 18h.01', clip: 'M4 16l4-5 4 4 3-3 5 6H4zM4 5h16v14H4z', x: 'M6 6l12 12M18 6L6 18', down: 'M6 9l6 6 6-6', link: 'M10 14a4 4 0 005.6 0l3-3a4 4 0 00-5.6-5.6l-1 1M14 10a4 4 0 00-5.6 0l-3 3a4 4 0 005.6 5.6l1-1',
+  mic: 'M12 4a2.5 2.5 0 00-2.5 2.5v5a2.5 2.5 0 005 0v-5A2.5 2.5 0 0012 4zM6 11a6 6 0 0012 0M12 17v3', relogio: 'M12 4a8 8 0 100 16 8 8 0 000-16zM12 8v4l3 2',
   cam: 'M4 8h3l2-2h6l2 2h3v11H4zM12 17a3.5 3.5 0 100-7 3.5 3.5 0 000 7z',
 };
 function ico(n, fill) {
@@ -266,7 +271,7 @@ const S = {
   mode: null, room: '', scope: '', code: '', gm: null, me: null, card: null, selfP: null,
   profiles: new Map(), chats: new Map(), msgs: new Map(), status: new Map(), evMsg: new Map(), sent: new Set(),
   typing: new Map(), speak: new Map(), persona: null, open: null, reply: null, busca: '', ready: false, t0: Date.now(),
-  mv: new Map(), pv: 0, pendSelf: new Map(), more: new Set(), reac: new Map(), lidas: new Map(), semPk: new Map(), rasc: new Map(),
+  mv: new Map(), pv: 0, pendSelf: new Map(), more: new Set(), reac: new Map(), lidas: new Map(), semPk: new Map(), rasc: new Map(), agenda: new Map(),
 };
 const authors = new Map(), orphans = new Map(), raw = new Map(), ver = new Map(), lastCA = new Map(), seenIds = new Set();
 const perfil = (id) => S.profiles.get(id) || { id, name: 'Desconhecido', color: '#56616e' };
@@ -468,7 +473,7 @@ async function ingest(evx) {
 function aplicar(a, d, h, bin, ev) {
   if (a.type === 'gm') {
     if (S.mode !== 'gm') return;
-    if (d.startsWith('prof:') && h.id) setProfile(h); else if (d.startsWith('chat:') && h.id) setChat(h);
+    if (d.startsWith('prof:') && h.id) setProfile(h); else if (d.startsWith('chat:') && h.id) setChat(h); else if (d.startsWith('ag:') && h.id) { if (h.fim) S.agenda.delete(h.id); else S.agenda.set(h.id, h); }
   } else if (a.type === 'char') {
     if (S.mode === 'gm') { if (d === 'self') mergeSelf(a.id, h); }
     else if (d === 'card') { if (h.revogado) return linkTrocado(); S.card = h; refreshMe(); refazerDMs(); soltar(S.me.id); }
@@ -508,9 +513,9 @@ function mergeSelf(id, h) {
 }
 function setMsg(chatId, h, bin, ev, a) {
   let m = S.msgs.get(chatId); if (!m) S.msgs.set(chatId, m = new Map());
-  const old = m.get(h.id); if (old && old.url) URL.revokeObjectURL(old.url);
+  const old = m.get(h.id); if (old && (old.url || old.au)) URL.revokeObjectURL(old.url || old.au);
   const msg = { id: h.id, from: h.from, text: h.del ? '' : String(h.text || '').slice(0, 4000), k: a.keys, ts: Math.min(+h.ts0 || +h.ts, Date.now() + 60000), del: !!h.del, reply: h.del ? null : h.reply || null, url: null, ca: ev.created_at };
-  if (bin && !h.del) msg.url = URL.createObjectURL(new Blob([bin], { type: 'image/jpeg' }));
+  if (bin && !h.del) { const u = URL.createObjectURL(new Blob([bin], { type: AUDIOS.includes(h.au) ? h.au : 'image/jpeg' })); if (h.au) msg.au = u; else msg.url = u; }
   m.set(h.id, msg); bump(chatId);
   const t = S.typing.get(chatId); if (t && t.from === h.from) S.typing.delete(chatId);
   if (!old && !h.del && !meuEnvio(msg) && msg.ts > Date.now() - 20000 && Date.now() - S.t0 > 3000 && (S.open !== chatId || document.hidden)) { bip(); notificar(chatId, msg); }
@@ -606,7 +611,7 @@ function quemLeu(c, m) { const l = S.lidas.get(c.id) || new Map(); return c.memb
 function notificar(chatId, m) {
   if (!document.hidden || !('Notification' in window) || Notification.permission !== 'granted') return;
   const c = S.chats.get(chatId); if (!c) return;
-  const tit = c.group ? `${nome(m.from)} em ${c.title}` : nome(m.from), op = { body: m.url ? '📷 Foto' : m.text.slice(0, 120), tag: chatId };
+  const tit = c.group ? `${nome(m.from)} em ${c.title}` : nome(m.from), op = { body: m.url ? '📷 Foto' : m.au ? '🎤 Áudio' : m.text.slice(0, 120), tag: chatId };
   const simples = () => { try { const n = new Notification(tit, op); n.onclick = () => { focus(); abrirChat(chatId); n.close(); }; } catch {} };
   if (navigator.serviceWorker) navigator.serviceWorker.getRegistration().then((r) => (r ? r.showNotification(tit, op) : simples())).catch(simples); else simples();
 }
@@ -634,11 +639,11 @@ const lista = (c) => [...(S.msgs.get(c.id) || new Map()).values()].sort((a, b) =
 function naoLidas(c) { const lido = (S.lidos || {})[c.id] || 0; let n = 0; for (const m of (S.msgs.get(c.id) || new Map()).values()) if (!m.del && m.ts > lido && !meuEnvio(m)) n++; return n; }
 function marcarLido(c) { const l = lista(c); const t = l.length ? l[l.length - 1].ts : 0; if (((S.lidos || {})[c.id] || 0) < t) { S.lidos = { ...(S.lidos || {}), [c.id]: t }; ls('lidos', S.lidos); } avisarLido(c, t); }
 
-async function mandar(texto, imgBytes) {
-  const c = S.chats.get(S.open); if (!c) return;
-  const keys = await chatKeys(c), id = rid(12), agora = Date.now();
-  const head = { id, from: falante(c), text: texto.slice(0, 4000), ts0: agora };
-  if (S.reply) { const r = S.reply; head.reply = { id: r.id, from: r.from, text: r.text.slice(0, 140), img: !!r.url }; S.reply = null; }
+async function mandar(texto, imgBytes, op) {
+  const o = op || {}, c = S.chats.get(o.chat || S.open); if (!c) return;
+  const from = o.from || falante(c), keys = await chatKeys(c), id = o.id || rid(12), agora = Date.now();
+  const head = { id, from, text: texto.slice(0, 4000), ts0: agora }; if (o.au) head.au = o.au;
+  if (S.reply && !o.id) { const r = S.reply; head.reply = { id: r.id, from: r.from, text: r.au ? '🎤 Áudio' : r.text.slice(0, 140), img: !!r.url }; S.reply = null; }
   S.sent.add(id); S.status.set(id, 'p');
   const { ev, ack } = await putMsg(c.id, keys, 'm:' + id, head, imgBytes || null, agora);
   S.evMsg.set(ev.id, { id, chat: c.id });
@@ -649,6 +654,48 @@ async function apagarMsg(c, m) {
   await putMsg(c.id, m.k, 'm:' + m.id, { id: m.id, from: m.from, ts0: m.ts, del: true });
 }
 function reenviar(c, m) { for (const [evId, x] of S.evMsg) if (x.id === m.id) { const ev = [...raw.values()].find((e) => e.id === evId); if (ev) { S.status.set(m.id, 'p'); bump(c.id); dirty(); pool.publish(ev).then((ok) => { if (ok) S.status.delete(m.id); else S.status.set(m.id, 'f'); bump(c.id); dirty(); }); } } }
+// ---------- áudio curto ----------
+const AUDIOS = ['audio/webm', 'audio/mp4', 'audio/ogg'];
+let grav = null;
+async function gravar() {
+  if (grav) return grav.parar(true);
+  const chat = S.open, from = falante(S.chats.get(chat)); let fluxo;
+  try { fluxo = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } }); } catch { return toast('Libere o microfone no navegador'); }
+  const tipo = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus'].find((t) => MediaRecorder.isTypeSupported(t));
+  const rec = new MediaRecorder(fluxo, { mimeType: tipo, audioBitsPerSecond: 12000 }), partes = [], t0 = Date.now(); let tam = 0, manda = false;
+  const barra = $('.gravando'), pintar = () => { $('span', barra).textContent = 'Gravando ' + Math.floor((Date.now() - t0) / 1000) + 's'; };
+  const tique = setInterval(pintar, 500); barra.hidden = false; pintar();
+  grav = { parar: (ok) => { if (rec.state === 'inactive') return; manda = ok; rec.stop(); } };
+  rec.ondataavailable = (e) => { if (tam + e.data.size > MAX_IMG) return grav && grav.parar(true); partes.push(e.data); tam += e.data.size; if (tam > MAX_IMG - 2500 || Date.now() - t0 > 30000) grav && grav.parar(true); };
+  rec.onstop = async () => {
+    clearInterval(tique); barra.hidden = true; grav = null; fluxo.getTracks().forEach((t) => t.stop());
+    if (!manda || !partes.length || Date.now() - t0 < 700) return;
+    await mandar('', new Uint8Array(await new Blob(partes).arrayBuffer()), { chat, from, au: tipo.split(';')[0] });
+  };
+  rec.start(250);
+}
+// ---------- mensagem programada (só o mestre) ----------
+async function rodarAgenda() {
+  if (S.mode !== 'gm' || !S.ready) return;
+  for (const g of [...S.agenda.values()]) if (g.em <= Date.now()) {
+    S.agenda.delete(g.id); const c = S.chats.get(g.chat);
+    if (c && !c.deleted && c.members.includes(g.from)) await mandar(g.text, null, { id: g.id, chat: g.chat, from: g.from });
+    await put(S.gm.keys, 'ag:' + g.id, { id: g.id, fim: true });
+  }
+}
+function telaAgenda() {
+  const c = S.chats.get(S.open); if (!c) return; const from = falante(c), comp = $('.composer textarea');
+  const loc = (t) => new Date(t - new Date(t).getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  const txt = el('textarea', { rows: 3, maxLength: 4000, placeholder: 'Mensagem', value: comp.value }), quando = el('input', { type: 'datetime-local', value: loc(Date.now() + 600000) });
+  const l = [...S.agenda.values()].sort((a, b) => a.em - b.em);
+  const fechar = modal('Programar mensagem', [el('p', { class: 'dica', text: `Vai sair como ${nome(from)} em ${visao(c).title}. O seu site de mestre precisa estar aberto na hora; se não estiver, ela sai quando você abrir.` }),
+    el('label', { class: 'field' }, 'Mensagem', txt), el('label', { class: 'field' }, 'Quando', quando),
+    el('div', { class: 'acoes' }, el('button', { class: 'btn primary', text: 'Programar', onclick: async () => {
+      const em = new Date(quando.value).getTime(), text = txt.value.trim(); if (!text) return txt.focus(); if (!em || em < Date.now() - 60000) return toast('Escolha um horário que ainda não passou');
+      fechar(); if (comp.value.trim() === text) { comp.value = ''; ajustar(comp); } const id = rid(12); await put(S.gm.keys, 'ag:' + id, { id, chat: c.id, from, text, em }); toast('Mensagem programada');
+    } })),
+    l.length ? el('div', { class: 'field' }, 'Programadas', el('div', { class: 'plist' }, l.map((g) => { const li = el('div', { class: 'prow' }, avatar(perfil(g.from), 36), el('span', { class: 'pinfo' }, el('b', { text: g.text }), el('small', { text: `${nome(g.from)}, ${new Date(g.em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` })), iconBtn('x', 'Cancelar programada', async () => { li.remove(); await put(S.gm.keys, 'ag:' + g.id, { id: g.id, fim: true }); })); return li; }))) : null]);
+}
 let ultDig = 0;
 async function digitando() {
   const c = S.chats.get(S.open); if (!c || Date.now() - ultDig < 3000) return; ultDig = Date.now();
@@ -833,7 +880,7 @@ function desenharLado() {
   fill(box, ...linhas.map(({ c, v, ult, n }) => {
     total += n;
     let prev = 'Nenhuma mensagem ainda';
-    if (ult) { const quem = ult.from === falante(c) ? 'Você: ' : c.group || (gm && !S.persona) ? nome(ult.from).split(' ')[0] + ': ' : ''; prev = ult.del ? 'Mensagem apagada' : quem + (ult.url ? '📷 ' + (ult.text || 'Foto') : ult.text); }
+    if (ult) { const quem = ult.from === falante(c) ? 'Você: ' : c.group || (gm && !S.persona) ? nome(ult.from).split(' ')[0] + ': ' : ''; prev = ult.del ? 'Mensagem apagada' : quem + (ult.url ? '📷 ' + (ult.text || 'Foto') : ult.au ? '🎤 Áudio' : ult.text); }
     const t = S.typing.get(c.id); const dig = t && t.until > Date.now();
     return el('button', { class: 'item' + (S.open === c.id ? ' on' : ''), onclick: () => abrirChat(c.id) }, avatar(v.pic, 50),
       el('span', { class: 'item-main' }, el('span', { class: 'item-top' }, el('b', { class: 'item-title', text: v.title }), el('span', { class: 'item-time' + (n ? ' novo' : ''), text: ult ? (dia(ult.ts) === 'Hoje' ? hora(ult.ts) : dia(ult.ts)) : '' })),
@@ -852,7 +899,7 @@ function desenharChat() {
   fill($('.chat-quem'), avatar(v.pic, 40), el('span', { class: 'pinfo' }, el('b', { text: v.title }), el('small', { class: dig ? 'dig' : '', text: dig ? `${nome(t.from).split(' ')[0]} está digitando…` : v.sub })));
   const chip = $('.chip'); chip.hidden = S.mode !== 'gm'; if (S.mode === 'gm') fill(chip, avatar(perfil(eu), 26), el('span', { text: nome(eu).split(' ')[0] }), ico('down'));
   const rb = $('.replybar'); rb.hidden = !S.reply;
-  if (S.reply) fill(rb, el('span', { class: 'quote' }, el('b', { text: nome(S.reply.from) }), el('span', { text: S.reply.url ? '📷 ' + (S.reply.text || 'Foto') : S.reply.text })), iconBtn('x', 'Cancelar resposta', () => { S.reply = null; dirty(); }));
+  if (S.reply) fill(rb, el('span', { class: 'quote' }, el('b', { text: nome(S.reply.from) }), el('span', { text: S.reply.url ? '📷 ' + (S.reply.text || 'Foto') : S.reply.au ? '🎤 Áudio' : S.reply.text })), iconBtn('x', 'Cancelar resposta', () => { S.reply = null; dirty(); }));
   if (!document.hidden) marcarLido(c);
   const sig = [c.id, S.mv.get(c.id) || 0, S.pv, eu].join('|');
   if (sig === sigChat) return; sigChat = sig;
@@ -868,6 +915,7 @@ function desenharChat() {
     if (!meu && (c.group || (S.mode === 'gm' && !c.members.includes(eu))) && ultDe !== m.from) bub.append(el('button', { class: 'who', style: `color:${p.color}`, text: p.name, onclick: () => verPerfil(p) }));
     if (m.reply) bub.append(el('div', { class: 'quote' }, el('b', { text: nome(m.reply.from) }), el('span', { text: (m.reply.img ? '📷 ' : '') + (m.reply.text || (m.reply.img ? 'Foto' : '')) })));
     if (m.url) bub.append(el('img', { class: 'pic', src: m.url, alt: 'Foto', loading: 'lazy', onclick: () => verFoto(m.url) }));
+    if (m.au) bub.append(audioDe(m));
     if (m.del) bub.append(el('span', { class: 'txt', text: 'Mensagem apagada' }));
     else if (m.text) { const tx = el('span', { class: 'txt' }); m.text.split(/(https:\/\/[^\s]+)/).forEach((ped, i) => tx.append(i % 2 ? el('a', { href: ped, target: '_blank', rel: 'noopener noreferrer', text: ped }) : ped)); bub.append(tx); }
     bub.append(el('span', { class: 'meta' }, hora(m.ts), meu ? el('span', { class: 'st' + (st === 'f' ? ' falha' : !st && leu(m) ? ' lida' : ''), text: st === 'p' ? ' ◷' : st === 'f' ? ' ! tocar para reenviar' : leu(m) ? ' ✓✓' : ' ✓', onclick: st === 'f' ? () => reenviar(c, m) : null }) : null));
@@ -880,6 +928,9 @@ function desenharChat() {
   const topo = box.scrollTop; fill(box, ...nos);
   if (noFim) box.scrollTop = box.scrollHeight; else box.scrollTop = topo;
 }
+// Mantém o mesmo tocador quando a conversa é redesenhada, senão o áudio para no meio
+const tocadores = new Map();
+function audioDe(m) { let a = tocadores.get(m.au); if (!a) tocadores.set(m.au, a = el('audio', { controls: true, preload: 'metadata', src: m.au })); return a; }
 function verFoto(url) { const v = el('div', { class: 'viewer', onclick: () => v.remove() }, el('img', { src: url, alt: 'Foto ampliada' })); document.body.append(v); }
 async function abrirChat(id) {
   const c = S.chats.get(id); if (!c) return;
@@ -912,14 +963,15 @@ function montar() {
       el('section', { class: 'chat', hidden: true },
         el('header', { class: 'bar' }, iconBtn('back', 'Voltar', () => history.back(), 'voltar'), el('button', { class: 'chat-quem', onclick: () => { const c = S.chats.get(S.open); if (c) infoChat(c); } })),
         el('div', { class: 'msgs' }), el('div', { class: 'replybar', hidden: true }),
+        el('div', { class: 'gravando', hidden: true }, el('span'), el('button', { class: 'btn', text: 'Cancelar', onclick: () => grav && grav.parar(false) }), el('button', { class: 'btn primary', text: 'Enviar áudio', onclick: () => grav && grav.parar(true) })),
         el('footer', { class: 'composer' },
           el('button', { class: 'chip', hidden: true, title: 'Falar como outro perfil', onclick: (e) => { const c = S.chats.get(S.open); const r = e.currentTarget.getBoundingClientRect(); menu(r.left, r.top - 8 - c.members.length * 42, c.members.map((id) => [nome(id) + (perfil(id).player ? ' (jogador)' : ''), () => { S.speak.set(c.id, id); dirty(); }])); } }),
-          iconBtn('clip', 'Enviar foto', () => arq.click()), arq, ta, iconBtn('send', 'Enviar', enviar, 'send')))));
+          iconBtn('clip', 'Enviar foto', () => arq.click()), arq, ta, gm ? iconBtn('relogio', 'Programar mensagem', telaAgenda) : null, navigator.mediaDevices && window.MediaRecorder ? iconBtn('mic', 'Gravar áudio', gravar) : null, iconBtn('send', 'Enviar', enviar, 'send')))));
   document.body.replaceChildren(app, el('div', { id: 'modais' }));
   addEventListener('popstate', () => { if (S.open) fecharChat(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { pool.acordar(); dirty(); verVersao(); } });
   addEventListener('online', () => pool.acordar());
-  setInterval(() => pool.acordar(), 20000); setInterval(verVersao, 900000);
+  setInterval(() => pool.acordar(), 20000); setInterval(verVersao, 900000); if (gm) setInterval(() => rodarAgenda().catch(console.error), 4000);
   if (navigator.serviceWorker && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 
